@@ -4,33 +4,30 @@
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>HTML</title>
+  <title>News App</title>
   
-  <!-- HTML -->
-  
+  <!-- Google Fonts: Black Ops One & Rancho -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rancho&display=swap" rel="stylesheet">
 
-  <!-- Custom Styles -->
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
+
   <form class="form">
-    <input class="text"type="text" placeholder="enter news to search ">
-    
-      <button class="button" type="submit">btn</button>
+    <input class="text" type="text" placeholder="Enter news topic to search...">
+    <button class="button" type="submit">Search</button>
   </form>
-  <div class="display">
-    
+
+  <div class="display"></div>
+
+  <!-- Full-Screen Image Modal -->
+  <div id="imageModal">
+    <span id="closeModal">&times;</span>
+    <img id="modalImg" src="" alt="Enlarged news preview">
   </div>
 
-<!-- Full-Screen Image Modal -->
-<div id="imageModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center;">
-    <span id="closeModal" style="position: absolute; top: 20px; right: 30px; color: white; fontSize: 40px; cursor: pointer; font-weight: bold;">&times;</span>
-    <img id="modalImg" src="" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-</div>
-
-  <!-- Project -->
   <script src="main.js"></script>
 </body>
 </html>
