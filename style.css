@@ -1,80 +1,191 @@
 body {
-    font-size: 15pt;
-    background: #833AB4;
-    background: linear-gradient(90deg, rgba(131, 58, 180, 1) 0%, rgba(253, 29, 29, 1) 37%, rgba(84, 38, 16, 1) 71%, rgba(252, 176, 69, 1) 100%);
-    height: 100vh;
-    color: #000;
+  font-family: Arial, sans-serif;
+  font-size: 16pt;
+  background: linear-gradient(90deg, rgba(131, 58, 180, 1) 0%, rgba(253, 29, 29, 1) 37%, rgba(84, 38, 16, 1) 71%, rgba(252, 176, 69, 1) 100%);
+  min-height: 100vh;
+  margin: 0;
+  padding-top: 90px;
+  color: #ffffff;
 }
-/*.display{
-    display: grid;
-    grid-template-columns: repeat(3,1fr);
-    gap: 1rem;
-    margin: 10px 0;
-}*/
-
-/* Base Mobile Layout (Default - Lines 8-13 in your image) */
-.display {
-  display: grid;
-  grid-template-columns: 1fr; /* 1 column on phone screens */
-  gap: 1rem;
-  margin: 10px 0;
-}
-
-/* 1. Tablet Screens (768px and up) */
-@media (min-width: 768px) {
-  .display {
-    grid-template-columns: repeat(2, 1fr); /* 2 columns on tablets */
-  }
-}
-
-/* 2. Laptop Screens (1024px and up) */
-@media (min-width: 1024px) {
-  .display {
-    grid-template-columns: repeat(3, 1fr); /* 3 columns on laptops */
-  }
-}
-
-/* 3. Large Desktop Screens (1440px and up) */
-@media (min-width: 1440px) {
-  .display {
-    grid-template-columns: repeat(4, 1fr); /* 4 columns on large monitors */
-    max-width: 1400px; /* Prevents layout from stretching too wide */
-    margin: 10px auto; /* Centers the layout on large screens */
-  }
-}
-
 
 form {
-    display: flex;
-    align-items: center;
-    justify-content: center; /* Fixes a small typo: change justify-items to justify-content */
-    width: 80%;
-    margin: 0 auto;          /* Centers the form block horizontally */
-    background: #326408;
-    position: fixed;       /* Keeps the form in place when scrolling */
-    top: 0;                /* Aligns it perfectly to the top of the screen */
-    left: 0;               /* Ensures it aligns to the left edge */
-    width: 100%;           /* Stretches the form container across the screen */
-    background: transparent; /* Makes the background completely see-through */
-    z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 15px 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
 }
 
 form input {
-    padding: 12px 20px;     /* Increases the internal clickable area */
-    font-size: 1.1rem;      /* Makes the text larger and easier to read */
-    width: 80%;            /* Allows elements to fill the form width */
-    max-width: 400px;       /* Prevents them from getting too wide on desktop */
-    box-sizing: border-box; /* Ensures padding doesn't break the width calculation */
-    margin-right: 1rem;
-    outline: none;
+  font-family: Arial, sans-serif;
+  padding: 12px 20px;
+  font-size: 1.1rem;
+  width: 60%;
+  max-width: 400px;
+  box-sizing: border-box;
+  margin-right: 1rem;
+  border: none;
+  border-radius: 6px;
+  outline: none;
 }
 
 form button {
-    cursor: pointer;        /* Changes the cursor to a hand icon on hover */
-    font-weight: bold;      /* Makes the button text pop */
-    padding: 12px 20px;     /* Increases the internal clickable area */
-    font-size: 1.1rem;      /* Makes the text larger and easier to read */
-    width: 20%;            /* Allows elements to fill the form width */
-    max-width: 400px;       /* Prevents them from getting too wide on desktop */
-    box-sizing: border-box; /* Ensures padding doesn't break the width calculatio*/
+  font-family: 'Black Ops One', cursive, sans-serif;
+  cursor: pointer;
+  letter-spacing: 1px;
+  padding: 12px 20px;
+  font-size: 1.1rem;
+  background: #326408;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+}
+
+.display {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  padding: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.news-card {
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  padding: 18px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.news-card img {
+  max-width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* --- Headings: Black Ops One --- */
+.news-card h3 {
+  font-family: 'Black Ops One', cursive, sans-serif;
+  letter-spacing: 1px;
+  margin: 14px 0 8px 0;
+  font-size: 1.4rem;
+  color: #FFD700; /* Bold Gold / Yellow */
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9);
+  line-height: 1.3;
+}
+
+/* --- Paragraphs: Rancho --- */
+.news-text {
+  font-family: 'Rancho', cursive;
+  font-size: 1.65rem; /* Adjusted for optimal readability */
+  line-height: 1.4;
+  margin-bottom: 12px;
+  color: #FFFFFF; /* Bright Pure White */
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.read-more-btn {
+  font-family: 'Black Ops One', cursive, sans-serif;
+  background: transparent;
+  border: none;
+  color: #00E6FF; /* Bright Cyan */
+  cursor: pointer;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  padding: 0;
+  margin-bottom: 14px;
+  text-align: left;
+  width: fit-content;
+}
+
+.read-more-btn:hover {
+  text-decoration: underline;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.card-footer small {
+  color: #E0E0E0;
+  font-size: 0.9rem;
+}
+
+.source-link {
+  font-family: 'Black Ops One', cursive, sans-serif;
+  color: #00FF88; /* Mint Green */
+  text-decoration: none;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+
+.source-link:hover {
+  text-decoration: underline;
+}
+
+/* Responsive Grid Breakpoints */
+@media (min-width: 768px) {
+  .display {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .display {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1440px) {
+  .display {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Modal CSS */
+#imageModal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.92);
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+}
+
+#closeModal {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  color: white;
+  font-size: 45px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#modalImg {
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
 }
