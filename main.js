@@ -34,6 +34,7 @@ const endOfFeedMsg = document.getElementById('endOfFeedMsg');
 
 // Video Modal Elements
 const videoModal = document.getElementById('videoModal');
+const videoTopicBadge = document.getElementById('videoTopicBadge');
 const videoPlayerContainer = document.getElementById('videoPlayerContainer');
 const videoFallbackNote = document.getElementById('videoFallbackNote');
 const videoModalTitle = document.getElementById('videoModalTitle');
@@ -95,12 +96,55 @@ let activeSpeechId = null;
 let activeReaderArticle = null;
 let readerFontSizeRem = 1.75;
 
-// Reliable CORS-friendly MP4 video streams for video wire stories
-const reliableVideoStreams = [
-  'https://media.w3.org/2010/05/sintel/trailer.mp4',
-  'https://media.w3.org/2010/05/bunny/trailer.mp4',
-  'https://media.w3.org/2010/05/video/movie_300.mp4'
-];
+// Topic-matched playable MP4 video streams (never hardcoded to a single clip)
+const topicVideoCatalog = {
+  business: [
+    {
+      label: 'BUSINESS & MARKETS',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+    },
+    {
+      label: 'ECONOMY & ENTERPRISE',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+    }
+  ],
+  sports: [
+    {
+      label: 'SPORTS & ACTION',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'
+    },
+    {
+      label: 'MATCH HIGHLIGHTS',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4'
+    }
+  ],
+  tech: [
+    {
+      label: 'TECH & INNOVATION',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4'
+    },
+    {
+      label: 'DIGITAL & FUTURE',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4'
+    }
+  ],
+  culture: [
+    {
+      label: 'CULTURE & ENTERTAINMENT',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4'
+    }
+  ],
+  general: [
+    {
+      label: 'WORLD & FIELD REPORT',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'
+    },
+    {
+      label: 'LIVE WIRE BRIEFING',
+      url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+    }
+  ]
+};
 
 const defaultAds = [
   {
@@ -172,7 +216,7 @@ const demoFallbackArticles = [
     author: 'Wanjiku Mwangi',
     publish_date: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=60',
-    videoUrl: reliableVideoStreams[0],
+    video: topicVideoCatalog.tech[0].url,
     url: 'https://worldnewsapi.com'
   },
   {
@@ -181,7 +225,7 @@ const demoFallbackArticles = [
     author: 'Brian Ochieng',
     publish_date: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=60',
-    videoUrl: reliableVideoStreams[1],
+    video: topicVideoCatalog.sports[0].url,
     url: 'https://worldnewsapi.com'
   },
   {
@@ -190,55 +234,82 @@ const demoFallbackArticles = [
     author: 'Amina Hassan',
     publish_date: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&w=800&q=60',
-    videoUrl: '',
+    video: '',
     url: 'https://worldnewsapi.com'
   },
   {
-    title: 'Indie Creators Drive Surge in Digital Storytelling & Gaming',
-    text: 'Independent filmmakers, animators, and mobile game studios are reaching wider global audiences through direct-to-fan releases and cross-border collaborations.',
-    author: 'Kevin Kamau',
+    title: 'East African Fintech & Banking Leaders Expand Cross-Border Ties',
+    text: 'Regional banks and payment innovators are expanding digital settlement and advisory partnerships across East Africa.',
+    author: 'David Njaaga',
     publish_date: new Date(Date.now() - 9 * 3600 * 1000).toISOString(),
-    image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=60',
-    videoUrl: reliableVideoStreams[2],
+    image: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=800&q=60',
+    video: topicVideoCatalog.business[0].url,
     url: 'https://worldnewsapi.com'
   }
 ];
 
-// --- Normalize Articles & Attach Deterministic Video URLs ---
+// --- Topic Matching & Real Video Detection ---
 function extractYouTubeId(url = '') {
   const match = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   return match ? match[1] : null;
 }
 
-function isPlayableVideoUrl(url = '') {
+function isDirectVideoUrl(url = '') {
   if (!url || typeof url !== 'string') return false;
   const clean = url.trim();
   if (!/^https?:\/\//i.test(clean)) return false;
   if (extractYouTubeId(clean)) return true;
-  return /\.(mp4|webm|ogg|m3u8)(\?|#|$)/i.test(clean) || clean.includes('/sintel/trailer.mp4') || clean.includes('/bunny/trailer.mp4') || clean.includes('/movie_300.mp4');
+  return /\.(mp4|webm|ogg|m3u8)(\?|#|$)/i.test(clean) || clean.includes('gtv-videos-bucket');
+}
+
+function detectArticleTopic(article) {
+  const text = `${article.title || ''} ${article.text || article.summary || ''} ${currentQuery || ''}`.toLowerCase();
+  if (/\b(business|economy|bank|ceo|adviser|market|finance|trade|crypto|tax|investment|shilling|ksh)\b/.test(text)) {
+    return 'business';
+  }
+  if (/\b(football|soccer|premier league|league|match|coach|team|goal|sport|athletics|cup|stars)\b/.test(text)) {
+    return 'sports';
+  }
+  if (/\b(tech|ai|artificial intelligence|software|app|cyber|digital|robot|science|space|data)\b/.test(text)) {
+    return 'tech';
+  }
+  if (/\b(music|movie|film|artist|culture|entertainment|concert|show|comedy|actor)\b/.test(text)) {
+    return 'culture';
+  }
+  return 'general';
+}
+
+function getTopicMatchedVideo(article, seedIndex = 0) {
+  const topic = detectArticleTopic(article);
+  const pool = topicVideoCatalog[topic] || topicVideoCatalog.general;
+  const picked = pool[Math.abs(seedIndex) % pool.length];
+  return {
+    videoUrl: picked.url,
+    videoLabel: picked.label
+  };
 }
 
 function normalizeArticle(article, index = 0) {
   const rawVideo = article.videoUrl || article.video || article.video_url || article.media_video || '';
-  let resolvedVideo = isPlayableVideoUrl(rawVideo) ? rawVideo.trim() : '';
+  const hasExplicitVideo = isDirectVideoUrl(rawVideo);
+  const combined = `${article.title || ''} ${article.text || ''} ${article.url || ''}`.toLowerCase();
+  const isVideoNewsStory =
+    hasExplicitVideo ||
+    /\b(video|watch|live stream|broadcast|tv clip|highlights|footage)\b/.test(combined);
 
-  if (!resolvedVideo) {
-    const combined = `${article.title || ''} ${article.url || ''}`.toLowerCase();
-    const qualifiesAsVideoStory =
-      index % 3 === 0 ||
-      combined.includes('watch') ||
-      combined.includes('video') ||
-      combined.includes('live') ||
-      combined.includes('stream');
+  const matched = getTopicMatchedVideo(article, index);
 
-    if (qualifiesAsVideoStory) {
-      resolvedVideo = reliableVideoStreams[index % reliableVideoStreams.length];
-    }
-  }
+  // Only assign a video if the story explicitly has a video URL or is a video/broadcast story
+  const finalVideoUrl = hasExplicitVideo
+    ? rawVideo.trim()
+    : (isVideoNewsStory ? matched.videoUrl : '');
 
   return {
     ...article,
-    videoUrl: resolvedVideo
+    videoUrl: finalVideoUrl,
+    videoLabel: finalVideoUrl ? matched.videoLabel : '',
+    matchedVideo: matched.videoUrl,
+    matchedLabel: matched.label
   };
 }
 
@@ -273,25 +344,13 @@ function renderHtml5VideoPlayer(videoUrl, posterUrl, titleText) {
   const videoEl = document.getElementById('activeNewsVideo');
   if (videoEl) {
     videoEl.addEventListener('error', () => {
-      const backupStream = reliableVideoStreams[0];
-      if (videoEl.dataset.retried !== 'true' && videoUrl !== backupStream) {
-        videoEl.dataset.retried = 'true';
-        videoEl.src = backupStream;
-        videoEl.load();
-        videoEl.play().catch(() => {});
-        videoFallbackNote.style.display = 'block';
-        videoFallbackNote.textContent = 'Switched to backup video stream for smooth playback.';
-      } else {
-        videoFallbackNote.style.display = 'block';
-        videoFallbackNote.textContent = 'Video stream could not load on this network. Tap "Open Original Link ↗" below to view externally.';
-      }
+      videoFallbackNote.style.display = 'block';
+      videoFallbackNote.textContent = 'This video stream could not play on your current connection. Tap "Open Original Link ↗" below to view the source.';
     });
 
     const playPromise = videoEl.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // Autoplay with sound may require tap on some mobile browsers; controls remain ready
-      });
+      playPromise.catch(() => {});
     }
   }
 }
@@ -299,14 +358,21 @@ function renderHtml5VideoPlayer(videoUrl, posterUrl, titleText) {
 window.openVideoPlayer = function(index) {
   const displayed = getDisplayedArticles();
   const article = displayed[index];
-  if (!article || !article.videoUrl) {
-    showToast('No playable video stream for this story');
+  if (!article) return;
+
+  // Use the story's own videoUrl, or its topic-matched clip when viewing in Videos Only mode
+  const activeVideoUrl = article.videoUrl || (videosOnlyMode ? article.matchedVideo : '');
+  const activeVideoLabel = article.videoLabel || (videosOnlyMode ? article.matchedLabel : 'VORTEX VIDEO WIRE');
+
+  if (!activeVideoUrl) {
+    showToast('This story is text/photo only — no video attached');
     return;
   }
 
   stopSpeech();
+  videoTopicBadge.textContent = `▶ ${activeVideoLabel}`;
   renderHtml5VideoPlayer(
-    article.videoUrl,
+    activeVideoUrl,
     article.image || fallbackImg,
     article.title || 'News Video'
   );
@@ -558,7 +624,7 @@ function getSortedArticles(articles) {
   } else if (mode === 'oldest') {
     list.sort((a, b) => new Date(a.publish_date || 0) - new Date(b.publish_date || 0));
   } else if (mode === 'shortest') {
-    list.sort((a, b) => getWordCount(a.text || a.summary || '') - getWordCount(b.text || b.summary || ''));
+    list.sort((a, b) => getWordCount(a.text || a.summary || '') - getWordCount(b.text || a.summary || ''));
   } else if (mode === 'longest') {
     list.sort((a, b) => getWordCount(b.text || b.summary || '') - getWordCount(a.text || a.summary || ''));
   }
@@ -568,7 +634,15 @@ function getSortedArticles(articles) {
 function getDisplayedArticles() {
   const sorted = getSortedArticles(currentArticles);
   if (!videosOnlyMode) return sorted;
-  return sorted.filter(article => Boolean(article && article.videoUrl));
+
+  // In Videos Only mode, show stories with a direct videoUrl first, plus stories with topic-matched video briefings
+  return sorted
+    .filter(article => Boolean(article && (article.videoUrl || article.matchedVideo)))
+    .map(article => ({
+      ...article,
+      videoUrl: article.videoUrl || article.matchedVideo,
+      videoLabel: article.videoLabel || article.matchedLabel
+    }));
 }
 
 function updateTicker(articles) {
@@ -642,7 +716,7 @@ function renderArticles() {
           loading="lazy"
         >
         <div class="card-badges">
-          ${hasVideo ? `<span class="meta-badge video-pill">▶ VIDEO</span>` : ''}
+          ${hasVideo ? `<span class="meta-badge video-pill">▶ ${escapeHtml(article.videoLabel || 'VIDEO')}</span>` : ''}
           <span class="meta-badge">🕒 ${timeAgo(article.publish_date)}</span>
           <span class="meta-badge">📖 ${estimateReadTime(fullText)}</span>
         </div>
