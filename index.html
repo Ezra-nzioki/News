@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>News App</title>
+  <title>PulseNews // Global & Kenya Feed</title>
   
   <!-- Google Fonts: Black Ops One & Rancho -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,18 +15,80 @@
 </head>
 <body>
 
-  <form class="form">
-    <input class="text" type="text" placeholder="Enter news topic to search...">
-    <button class="button" type="submit">Search</button>
-  </form>
+  <!-- Top Fixed Header & Breaking Ticker -->
+  <header class="top-bar">
+    <div class="ticker-wrap">
+      <div class="ticker-badge">LIVE</div>
+      <div class="ticker-move" id="newsTicker">
+        <span>Loading latest headlines...</span>
+      </div>
+    </div>
 
-  <div class="display"></div>
+    <div class="nav-controls">
+      <div class="brand" onclick="resetHome()">PULSE<span>NEWS</span></div>
+
+      <form class="form">
+        <select id="countrySelect" title="Filter by Country">
+          <option value="ke" selected>🇰🇪 Kenya</option>
+          <option value="">🌍 Global</option>
+          <option value="us">🇺🇸 USA</option>
+          <option value="gb">🇬🇧 UK</option>
+          <option value="ng">🇳🇬 Nigeria</option>
+          <option value="za">🇿🇦 South Africa</option>
+        </select>
+        <input class="text" type="text" placeholder="Search topics, events, people...">
+        <button class="button" type="submit">Search</button>
+      </form>
+
+      <button id="openBookmarksBtn" class="saved-btn" title="View Saved Articles">
+        ★ Saved (<span id="savedCount">0</span>)
+      </button>
+    </div>
+
+    <!-- Category Quick-Filter Pills -->
+    <div class="category-bar" id="categoryBar">
+      <button class="cat-pill active" data-query="">🔥 Top Local</button>
+      <button class="cat-pill" data-query="technology">💻 Tech & AI</button>
+      <button class="cat-pill" data-query="sports">⚽ Sports</button>
+      <button class="cat-pill" data-query="business">📈 Business</button>
+      <button class="cat-pill" data-query="entertainment">🎬 Entertainment</button>
+      <button class="cat-pill" data-query="science">🚀 Science</button>
+      <button class="cat-pill" data-query="health">🧬 Health</button>
+    </div>
+  </header>
+
+  <!-- Main News Grid -->
+  <main>
+    <div class="status-bar">
+      <span id="feedTitle">Showing: Top News in Kenya</span>
+      <span id="articleCount"></span>
+    </div>
+    <div class="display"></div>
+  </main>
+
+  <!-- Slide-out Bookmarks Drawer -->
+  <aside id="bookmarksDrawer" class="drawer">
+    <div class="drawer-header">
+      <h2>★ Saved Articles</h2>
+      <button id="closeDrawerBtn">&times;</button>
+    </div>
+    <div id="bookmarksList" class="drawer-content">
+      <p class="empty-msg">No saved articles yet. Click ☆ on any card to bookmark it!</p>
+    </div>
+  </aside>
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
   <!-- Full-Screen Image Modal -->
   <div id="imageModal">
     <span id="closeModal">&times;</span>
     <img id="modalImg" src="" alt="Enlarged news preview">
   </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">Link copied to clipboard!</div>
+
+  <!-- Back to Top Button -->
+  <button id="backToTop" title="Back to Top">↑</button>
 
   <script src="main.js"></script>
 </body>
