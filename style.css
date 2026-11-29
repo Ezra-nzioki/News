@@ -718,11 +718,6 @@ body {
   color: #000;
 }
 
-.meta-badge.video-pill {
-  background: var(--accent-danger);
-  color: #fff;
-}
-
 .card-actions-bar {
   display: flex;
   align-items: center;
@@ -746,16 +741,6 @@ body {
 
 .action-btn:hover {
   background: rgba(255, 255, 255, 0.24);
-}
-
-.action-btn.video-play-btn {
-  background: var(--accent-danger);
-  border-color: #ff8585;
-  color: #fff;
-}
-
-.action-btn.video-play-btn:hover {
-  filter: brightness(1.12);
 }
 
 .action-btn.bookmarked {
@@ -860,38 +845,6 @@ body {
 
 .source-link:hover {
   text-decoration: underline;
-}
-
-/* --- Video Modal --- */
-.video-modal-box {
-  max-width: 840px;
-}
-
-.video-player-frame {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #000;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.video-player-frame video,
-.video-player-frame iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-}
-
-.video-fallback-note {
-  margin: 10px 0 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(255, 215, 0, 0.12);
-  border: 1px solid var(--accent-primary);
-  color: #fff;
-  font-size: 0.88rem;
 }
 
 /* --- Infinite Scroll Footer & Loader --- */

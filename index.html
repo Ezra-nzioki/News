@@ -72,15 +72,14 @@
 
     <!-- Category Quick-Filter Pills -->
     <div class="category-bar" id="categoryBar">
-      <button class="cat-pill active" data-query="">🔥 Top Feed</button>
-      <button class="cat-pill" data-videos-only="true">▶ Videos Only</button>
-      <button class="cat-pill" data-query="Nairobi OR Kenya">🇰🇪 Local Pulse</button>
-      <button class="cat-pill" data-query="technology OR AI">💻 Tech & AI</button>
-      <button class="cat-pill" data-query="Premier League OR football OR sports">⚽ Sports</button>
-      <button class="cat-pill" data-query="economy OR business OR crypto">📈 Business</button>
-      <button class="cat-pill" data-query="entertainment OR music OR movies">🎬 Culture</button>
-      <button class="cat-pill" data-query="science OR space">🚀 Science</button>
-      <button class="cat-pill" data-query="health">🧬 Health</button>
+      <button type="button" class="cat-pill active" data-query="">🔥 Top Feed</button>
+      <button type="button" class="cat-pill" data-query="Nairobi OR Kenya">🇰🇪 Local Pulse</button>
+      <button type="button" class="cat-pill" data-query="technology OR AI">💻 Tech & AI</button>
+      <button type="button" class="cat-pill" data-query="Premier League OR football OR sports">⚽ Sports</button>
+      <button type="button" class="cat-pill" data-query="economy OR business OR crypto">📈 Business</button>
+      <button type="button" class="cat-pill" data-query="entertainment OR music OR movies">🎬 Culture</button>
+      <button type="button" class="cat-pill" data-query="science OR space">🚀 Science</button>
+      <button type="button" class="cat-pill" data-query="health">🧬 Health</button>
     </div>
   </header>
 
@@ -146,26 +145,6 @@
       <p id="endOfFeedMsg" class="end-of-feed" style="display: none;">You've reached the end of this feed.</p>
     </div>
   </main>
-
-  <!-- News Video Player Modal -->
-  <div id="videoModal" class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
-    <div class="reader-box video-modal-box">
-      <div class="reader-top">
-        <span class="ad-tag" id="videoTopicBadge">▶ VORTEX VIDEO WIRE</span>
-        <button type="button" id="closeVideoModalBtn" class="close-x" aria-label="Close Video Player">&times;</button>
-      </div>
-      <div class="reader-body">
-        <div id="videoPlayerContainer" class="video-player-frame"></div>
-        <p id="videoFallbackNote" class="video-fallback-note" style="display:none;"></p>
-        <div class="reader-meta" id="videoModalMeta" style="margin-top:12px;"></div>
-        <h2 id="videoModalTitle" style="margin-top:6px;"></h2>
-        <p id="videoModalDesc" class="news-text" style="font-size:1.45rem;"></p>
-        <div class="reader-footer">
-          <a id="videoModalSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="source-link">Open Original Link ↗</a>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- Monetization & Ad Studio Modal -->
   <div id="adStudioModal" class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="adStudioHeading">
