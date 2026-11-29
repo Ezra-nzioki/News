@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PulseNews // Live Kenya & Global Feed</title>
+  <title>VORTEXWIRE // Live Kenya & Global Feed</title>
 
   <!-- Google Fonts: Black Ops One & Rancho -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
   <!-- Top Fixed Header & Breaking Ticker -->
   <header class="top-bar" id="topBar">
     <div class="ticker-wrap">
-      <div class="ticker-badge">⚡ LIVE WIRE</div>
+      <div class="ticker-badge">⚡ VORTEX LIVE</div>
       <div class="ticker-track">
         <div class="ticker-move" id="newsTicker">
           <span>Syncing latest headlines across Kenya & the globe...</span>
@@ -30,7 +30,7 @@
     <div class="nav-controls">
       <div class="brand-row">
         <div class="brand" onclick="resetHome()" title="Reset to Home Feed">
-          PULSE<span>NEWS</span>
+          VORTEX<span>WIRE</span>
         </div>
 
         <div class="header-right-tools">
@@ -73,6 +73,7 @@
     <!-- Category Quick-Filter Pills -->
     <div class="category-bar" id="categoryBar">
       <button class="cat-pill active" data-query="">🔥 Top Feed</button>
+      <button class="cat-pill" data-videos-only="true">▶ Videos Only</button>
       <button class="cat-pill" data-query="Nairobi OR Kenya">🇰🇪 Local Pulse</button>
       <button class="cat-pill" data-query="technology OR AI">💻 Tech & AI</button>
       <button class="cat-pill" data-query="Premier League OR football OR sports">⚽ Sports</button>
@@ -92,8 +93,8 @@
           <span class="ad-tag">SPONSORED SPOTLIGHT</span>
           <span class="banner-sponsor-pill" id="bannerSponsorLabel">Partner</span>
         </div>
-        <h2 id="bannerAdTitle">Boost Your Business Here — Reach Thousands of Daily Readers!</h2>
-        <p id="bannerAdDesc">Feature your shop, brand, or service right at the top of PulseNews.</p>
+        <h2 id="bannerAdTitle">Dominate Attention on VORTEXWIRE!</h2>
+        <p id="bannerAdDesc">Put your shop, brand, hustle, or event right at the top of the feed.</p>
       </div>
       <div class="banner-ad-right">
         <button type="button" id="bannerAdBtn" class="banner-cta-btn">Book This Spot ↗</button>
@@ -146,6 +147,25 @@
     </div>
   </main>
 
+  <!-- News Video Player Modal -->
+  <div id="videoModal" class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+    <div class="reader-box video-modal-box">
+      <div class="reader-top">
+        <span class="ad-tag">▶ VORTEX VIDEO WIRE</span>
+        <button type="button" id="closeVideoModalBtn" class="close-x" aria-label="Close Video Player">&times;</button>
+      </div>
+      <div class="reader-body">
+        <div id="videoPlayerContainer" class="video-player-frame"></div>
+        <div class="reader-meta" id="videoModalMeta" style="margin-top:12px;"></div>
+        <h2 id="videoModalTitle" style="margin-top:6px;"></h2>
+        <p id="videoModalDesc" class="news-text" style="font-size:1.45rem;"></p>
+        <div class="reader-footer">
+          <a id="videoModalSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="source-link">Open Original Link ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Monetization & Ad Studio Modal -->
   <div id="adStudioModal" class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="adStudioHeading">
     <div class="reader-box ad-studio-box">
@@ -159,7 +179,7 @@
 
       <!-- Tab 1: Client Rate Card & Instant Booking -->
       <div class="reader-body ad-tab-panel active" id="rateCardTab">
-        <h2 id="adStudioHeading" class="studio-title">Grow Your Business on PulseNews</h2>
+        <h2 id="adStudioHeading" class="studio-title">Dominate Attention on VORTEXWIRE</h2>
         <p class="studio-sub">Promote your shop, brand, service, or event directly inside our live news feed.</p>
 
         <div class="pricing-grid">
@@ -224,7 +244,6 @@
 
       <!-- Tab 2: Owner Ad Manager (Protected by Login) -->
       <div class="reader-body ad-tab-panel" id="manageAdsTab" style="display: none;">
-        <!-- Owner Login Gate -->
         <div id="ownerLoginGate" class="owner-login-box">
           <span class="ad-tag">OWNER ACCESS REQUIRED</span>
           <h2 class="studio-title" style="margin-top:8px;">Owner Ad Manager Login</h2>
@@ -240,7 +259,6 @@
           </form>
         </div>
 
-        <!-- Protected Owner Workspace (Visible Only After Login) -->
         <div id="ownerManagerWorkspace" style="display: none;">
           <div class="manager-top-bar">
             <div>
@@ -271,7 +289,6 @@
               <input type="text" id="newAdRateLabel" placeholder="Deal/Rate Note (e.g. KES 1,500/wk)" value="Active Campaign">
             </div>
 
-            <!-- Live Ad Preview Box -->
             <div class="ad-live-preview" id="adLivePreview">
               <span class="ad-tag">LIVE PREVIEW</span>
               <div id="previewHeadline" style="font-family:'Black Ops One',cursive; color:var(--accent-primary); font-size:1rem;">Your Ad Headline</div>
