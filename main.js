@@ -5,7 +5,7 @@ const OWNER_WHATSAPP = '254710865376';
 const OWNER_EMAIL = 'ezranzioki@gmail.com';
 const OWNER_USER = 'ezra';
 const OWNER_PASS = 'ezm2580';
-const OWNER_AUTH_KEY = 'vortexOwnerAuthed';
+const OWNER_AUTH_KEY = 'pulseOwnerAuthed';
 
 // DOM Elements
 const topBar = document.getElementById('topBar');
@@ -78,8 +78,8 @@ let hasMoreNews = true;
 let bannerCycleIndex = 0;
 const PAGE_SIZE = 12;
 
-let savedArticles = JSON.parse(localStorage.getItem('vortexSavedNews')) || [];
-let recentSearches = JSON.parse(localStorage.getItem('vortexRecentSearches')) || [];
+let savedArticles = JSON.parse(localStorage.getItem('pulseSavedNews')) || [];
+let recentSearches = JSON.parse(localStorage.getItem('pulseRecentSearches')) || [];
 let activeSpeechId = null;
 let activeReaderArticle = null;
 let readerFontSizeRem = 1.75;
@@ -95,7 +95,7 @@ const defaultAds = [
     desc: 'Fast custom web builds, domain setup, and live deployment tailored to your business.',
     image: '',
     ctaText: 'Chat on WhatsApp ↗',
-    url: `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent('Hi Ezra! I want to get a website or advertise on VORTEXWIRE.')}`,
+    url: `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent('Hi Ezra! I want to get a website or advertise on PulseNews.')}`,
     views: 164,
     clicks: 24
   },
@@ -105,7 +105,7 @@ const defaultAds = [
     active: true,
     sponsor: 'Open Spotlight Slot',
     rateLabel: 'KES 3,000/wk',
-    headline: 'Put Your Business at the Top of VORTEXWIRE Today!',
+    headline: 'Put Your Business at the Top of PulseNews Today!',
     desc: 'Reach daily readers across Kenya & beyond with a featured top spotlight banner.',
     image: '',
     ctaText: 'Book This Slot ↗',
@@ -123,7 +123,7 @@ const defaultAds = [
     desc: 'Quality jeans and trendy fits at pocket-friendly prices. Tap to inquire directly.',
     image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=60',
     ctaText: 'Order via WhatsApp ↗',
-    url: `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent('Hi! I saw Thrift District KE on VORTEXWIRE and want to check available jeans.')}`,
+    url: `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent('Hi! I saw Thrift District KE on PulseNews and want to check available jeans.')}`,
     views: 95,
     clicks: 15
   },
@@ -143,7 +143,9 @@ const defaultAds = [
   }
 ];
 
-let customAds = JSON.parse(localStorage.getItem('vortexCustomAds')) || defaultAds;
+let customAds = JSON.parse(localStorage.getItem('pulseCustomAds')) || defaultAds;
+
+const fallbackImg = 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=60';
 
 const demoFallbackArticles = [
   {
@@ -171,269 +173,14 @@ const demoFallbackArticles = [
     url: 'https://worldnewsapi.com'
   },
   {
-    title: 'East African Fintech & Banking Leaders Expand Cross-Border Ties',
-    text: 'Regional banks and payment innovators are expanding digital settlement and advisory partnerships across East Africa.',
-    author: 'David Njaaga',
+    title: 'Indie Creators Drive Surge in Digital Storytelling & Gaming',
+    text: 'Independent filmmakers, animators, and mobile game studios are reaching wider global audiences through direct-to-fan releases and cross-border collaborations.',
+    author: 'Kevin Kamau',
     publish_date: new Date(Date.now() - 9 * 3600 * 1000).toISOString(),
-    image: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=800&q=60',
+    image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=60',
     url: 'https://worldnewsapi.com'
   }
 ];
-
-// --- Category-Matched Photo & Gradient Fallbacks (No Static Newspaper Photo) ---
-const categoryMedia = {
-  business: {
-    label: 'BUSINESS & MARKETS',
-    photo: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=800&q=60',
-    start: '#0f2027',
-    end: '#2c5364',
-    accent: '#ffd700'
-  },
-  sports: {
-    label: 'SPORTS WIRE',
-    photo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=60',
-    start: '#134e5e',
-    end: '#71b280',
-    accent: '#00ff88'
-  },
-  tech: {
-    label: 'TECH & AI',
-    photo: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=60',
-    start: '#141e30',
-    end: '#243b55',
-    accent: '#00e6ff'
-  },
-  science: {
-    label: 'SCIENCE & SPACE',
-    photo: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=60',
-    start: '#0f0c29',
-    end: '#302b63',
-    accent: '#38bdf8'
-  },
-  health: {
-    label: 'HEALTH BRIEF',
-    photo: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=60',
-    start: '#1d4350',
-    end: '#a43931',
-    accent: '#4ade80'
-  },
-  culture: {
-    label: 'CULTURE & MEDIA',
-    photo: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=60',
-    start: '#3a1c71',
-    end: '#d76d77',
-    accent: '#ffd700'
-  },
-  general: {
-    label: 'KENYA & GLOBAL WIRE',
-    photo: 'https://images.unsplash.com/photo-1489370603040-dc6c28f66335?auto=format&fit=crop&w=800&q=60',
-    start: '#1f1c2c',
-    end: '#928dab',
-    accent: '#ffd700'
-  }
-};
-
-function detectStoryCategory(article = {}) {
-  const text = `${article.title || ''} ${article.text || article.summary || ''} ${currentQuery || ''}`.toLowerCase();
-  if (/\b(business|economy|bank|ceo|market|finance|trade|crypto|tax|investment|shilling|ksh|developer|zoning)\b/.test(text)) return 'business';
-  if (/\b(football|soccer|premier league|league|match|coach|team|goal|sport|athletics|cup|stars)\b/.test(text)) return 'sports';
-  if (/\b(tech|ai|artificial intelligence|software|app|cyber|digital|robot|data)\b/.test(text)) return 'tech';
-  if (/\b(science|space|nasa|climate|planet|research|physics|orbit)\b/.test(text)) return 'science';
-  if (/\b(health|medical|hospital|disease|doctor|vaccine|wellness|sha)\b/.test(text)) return 'health';
-  if (/\b(music|movie|film|artist|culture|entertainment|concert|show|comedy|actor)\b/.test(text)) return 'culture';
-  return 'general';
-}
-
-function createCategorySvgFallback(article = {}) {
-  const cat = detectStoryCategory(article);
-  const theme = categoryMedia[cat] || categoryMedia.general;
-  const safeTitle = String(article.title || 'VORTEXWIRE DISPATCH')
-    .replace(/[^\x20-\x7E]/g, '')
-    .replace(/[<>&"']/g, '')
-    .slice(0, 44);
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${theme.start}"/><stop offset="100%" stop-color="${theme.end}"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><rect x="40" y="38" width="230" height="32" rx="6" fill="${theme.accent}"/><text x="54" y="60" font-family="sans-serif" font-weight="bold" font-size="14" fill="#090a0f">${theme.label}</text><text x="40" y="210" font-family="sans-serif" font-weight="bold" font-size="30" fill="#ffffff">${safeTitle}</text><text x="40" y="400" font-family="sans-serif" font-weight="bold" font-size="15" fill="${theme.accent}">VORTEXWIRE LIVE</text></svg>`;
-  return `data:image/svg+xml;base64,${btoa(svg)}`;
-}
-
-function createCategoryFallbackImage(article = {}) {
-  const cat = detectStoryCategory(article);
-  const theme = categoryMedia[cat] || categoryMedia.general;
-  return theme.photo || createCategorySvgFallback(article);
-}
-
-// --- Priority Image Extraction From API / RSS Payloads ---
-function decodeHtmlEntities(str = '') {
-  if (!str || typeof str !== 'string') return '';
-  const textarea = document.createElement('textarea');
-  textarea.innerHTML = str;
-  return textarea.value;
-}
-
-function isUsableImageUrl(url = '') {
-  if (!url || typeof url !== 'string') return false;
-  const clean = url.trim().replace(/^http:\/\//i, 'https://');
-  if (!clean) return false;
-  if (clean.startsWith('data:image/')) return true;
-  if (!/^https?:\/\//i.test(clean)) return false;
-  if (/(1x1|pixel|tracker|blank\.gif|spacer|favicon|feedburner)/i.test(clean)) return false;
-  return true;
-}
-
-function extractFirstImgFromHtml(html = '') {
-  if (!html || typeof html !== 'string') return '';
-  const decoded = decodeHtmlEntities(html);
-  const match = decoded.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return match && match[1] ? match[1].trim() : '';
-}
-
-function extractMediaFromObject(obj) {
-  if (!obj) return '';
-  if (typeof obj === 'string') return isUsableImageUrl(obj) ? obj.trim() : '';
-  if (Array.isArray(obj)) {
-    for (const entry of obj) {
-      const found = extractMediaFromObject(entry);
-      if (found) return found;
-    }
-    return '';
-  }
-  if (typeof obj === 'object') {
-    const typeStr = String(obj.type || obj['@type'] || obj.medium || '').toLowerCase();
-    const candidate = obj.link || obj.url || obj.href || obj.src || obj['@url'] || '';
-    if (candidate && isUsableImageUrl(candidate)) {
-      if (!typeStr || typeStr.includes('image') || /\.(jpg|jpeg|png|webp|gif|avif)(\?|#|$)/i.test(candidate)) {
-        return candidate.trim();
-      }
-    }
-  }
-  return '';
-}
-
-function extractArticleImage(raw = {}) {
-  // 1. Direct image fields in priority order
-  const directCandidates = [
-    raw.urlToImage,
-    raw.image,
-    raw.image_url,
-    raw.thumbnail,
-    raw.url_to_image,
-    raw.cover_image
-  ];
-  for (const field of directCandidates) {
-    if (isUsableImageUrl(field)) return field.trim();
-  }
-
-  // 2. RSS media tags / enclosure (rss2json puts enclosure link on item.enclosure.link or item.enclosure)
-  const rssMediaCandidates = [
-    raw['media:content'],
-    raw.mediaContent,
-    raw.media_content,
-    raw['media:thumbnail'],
-    raw.mediaThumbnail,
-    raw.media_thumbnail,
-    raw.enclosure
-  ];
-  for (const mediaField of rssMediaCandidates) {
-    const extracted = extractMediaFromObject(mediaField);
-    if (extracted) return extracted;
-  }
-
-  const rawXml = String(raw.rawXml || raw.xml || '');
-  if (rawXml) {
-    const mediaTagMatch = rawXml.match(/<(?:media:content|media:thumbnail)[^>]+url=["']([^"']+)["']/i);
-    if (mediaTagMatch && isUsableImageUrl(mediaTagMatch[1])) {
-      return mediaTagMatch[1].trim();
-    }
-    const encImgMatch = rawXml.match(/<enclosure[^>]+type=["']image\/[^"']*["'][^>]+url=["']([^"']+)["']|<enclosure[^>]+url=["']([^"']+)["'][^>]+type=["']image\/[^"']*["']/i);
-    const encUrl = encImgMatch ? (encImgMatch[1] || encImgMatch[2]) : '';
-    if (isUsableImageUrl(encUrl)) {
-      return encUrl.trim();
-    }
-  }
-
-  // 3. og:image or first valid <img> inside content:encoded / description HTML
-  if (isUsableImageUrl(raw.ogImage || raw['og:image'])) {
-    return (raw.ogImage || raw['og:image']).trim();
-  }
-
-  const htmlSources = [
-    raw['content:encoded'],
-    raw.contentEncoded,
-    raw.content,
-    raw.description,
-    raw.summary,
-    raw.text
-  ];
-  for (const htmlChunk of htmlSources) {
-    const imgInHtml = extractFirstImgFromHtml(htmlChunk);
-    if (isUsableImageUrl(imgInHtml)) return imgInHtml;
-  }
-
-  // 4. Smart category-themed fallback only when no image field exists on the item
-  return createCategoryFallbackImage(raw);
-}
-
-// --- Open Graph (og:image) Resolver for Articles Without Direct/RSS Images ---
-const ogImageCache = new Map();
-
-function decodeGoogleNewsUrl(url = '') {
-  try {
-    const u = new URL(url);
-    const nested = u.searchParams.get('url');
-    if (nested && /^https?:\/\//i.test(nested)) return nested;
-  } catch (_) {}
-  return url;
-}
-
-async function fetchOpenGraphImage(articleUrl = '') {
-  const targetUrl = decodeGoogleNewsUrl(articleUrl);
-  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return '';
-  if (ogImageCache.has(targetUrl)) return ogImageCache.get(targetUrl);
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
-
-  try {
-    const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}`, {
-      signal: controller.signal
-    });
-    if (!res.ok) {
-      ogImageCache.set(targetUrl, '');
-      return '';
-    }
-    const json = await res.json();
-    const ogImg = json?.data?.image?.url || '';
-    const valid = isUsableImageUrl(ogImg) ? ogImg.trim() : '';
-    ogImageCache.set(targetUrl, valid);
-    return valid;
-  } catch (_) {
-    ogImageCache.set(targetUrl, '');
-    return '';
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function hydrateMissingOgImages(articles = []) {
-  const targets = articles.filter(a => !a._hasExplicitMedia && a.url);
-  if (!targets.length) return;
-
-  let updatedAny = false;
-  await Promise.all(
-    targets.map(async (article) => {
-      const ogImg = await fetchOpenGraphImage(article.url);
-      if (isUsableImageUrl(ogImg)) {
-        article.image = ogImg;
-        article._hasExplicitMedia = true;
-        updatedAny = true;
-      }
-    })
-  );
-
-  if (updatedAny) {
-    renderArticles();
-  }
-}
 
 // --- Dynamic Header Offset ---
 function syncHeaderOffset() {
@@ -449,7 +196,7 @@ window.addEventListener('resize', syncHeaderOffset);
 
 // --- Theme Persistence ---
 function initTheme() {
-  const savedTheme = localStorage.getItem('vortexTheme') || 'sunset';
+  const savedTheme = localStorage.getItem('pulseTheme') || 'sunset';
   document.documentElement.setAttribute('data-theme', savedTheme);
   themeSelect.value = savedTheme;
 }
@@ -457,7 +204,7 @@ function initTheme() {
 themeSelect.addEventListener('change', (e) => {
   const chosen = e.target.value;
   document.documentElement.setAttribute('data-theme', chosen);
-  localStorage.setItem('vortexTheme', chosen);
+  localStorage.setItem('pulseTheme', chosen);
   showToast(`Theme switched to ${e.target.options[e.target.selectedIndex].text}`);
 });
 
@@ -518,9 +265,8 @@ function escapeHtml(str = '') {
 }
 
 function stripHtmlTags(str = '') {
-  const decoded = decodeHtmlEntities(str);
   const temp = document.createElement('div');
-  temp.innerHTML = decoded;
+  temp.innerHTML = str;
   return (temp.textContent || temp.innerText || '').trim();
 }
 
@@ -536,28 +282,9 @@ function renderSkeletons(count = 8) {
   display.innerHTML = Array.from({ length: count }, () => '<div class="skeleton-card"></div>').join('');
 }
 
-window.handleCardImageError = function(imgEl, index) {
-  if (!imgEl) return;
-  const sorted = getSortedArticles(currentArticles);
-  const article = sorted[index] || {};
-  const stage = Number(imgEl.dataset.fallbackStage || 0);
-
-  if (stage === 0) {
-    imgEl.dataset.fallbackStage = '1';
-    const catPhoto = createCategoryFallbackImage(article);
-    imgEl.src = catPhoto;
-    imgEl.dataset.full = catPhoto;
-  } else if (stage === 1) {
-    imgEl.dataset.fallbackStage = '2';
-    const svgFallback = createCategorySvgFallback(article);
-    imgEl.src = svgFallback;
-    imgEl.dataset.full = svgFallback;
-  }
-};
-
 // --- Dynamic Monetization & Sponsored Ads Engine ---
 function saveAdsStorage() {
-  localStorage.setItem('vortexCustomAds', JSON.stringify(customAds));
+  localStorage.setItem('pulseCustomAds', JSON.stringify(customAds));
 }
 
 function getActiveBannerAds() {
@@ -631,17 +358,13 @@ function createSponsoredCardElement(ad) {
 
   const card = document.createElement('article');
   card.className = 'news-card sponsored-card';
-  const imgSrc = isUsableImageUrl(ad.image)
-    ? ad.image
-    : createCategoryFallbackImage({ title: ad.headline, text: ad.desc });
-  const svgBackup = createCategorySvgFallback({ title: ad.headline, text: ad.desc });
+  const imgSrc = ad.image || 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=60';
 
   card.innerHTML = `
     <div class="card-img-wrap">
       <img
         src="${escapeHtml(imgSrc)}"
-        referrerpolicy="no-referrer"
-        onerror="this.onerror=null;this.src='${svgBackup}';"
+        onerror="this.onerror=null;this.src='${fallbackImg}';"
         alt="${escapeHtml(ad.headline)}"
         loading="lazy"
       >
@@ -676,7 +399,7 @@ function getSortedArticles(articles) {
   } else if (mode === 'oldest') {
     list.sort((a, b) => new Date(a.publish_date || 0) - new Date(b.publish_date || 0));
   } else if (mode === 'shortest') {
-    list.sort((a, b) => getWordCount(a.text || a.summary || '') - getWordCount(a.text || a.summary || ''));
+    list.sort((a, b) => getWordCount(a.text || a.summary || '') - getWordCount(b.text || b.summary || ''));
   } else if (mode === 'longest') {
     list.sort((a, b) => getWordCount(b.text || b.summary || '') - getWordCount(a.text || a.summary || ''));
   }
@@ -696,34 +419,30 @@ function updateTicker(articles) {
   newsTicker.innerHTML = `<span>${combined.join('   •   ')}</span>`;
 }
 
-function renderArticles() {
+function renderArticles(articles) {
   display.innerHTML = '';
 
-  const filteredArticles = getSortedArticles(currentArticles);
-
-  if (filteredArticles.length === 0) {
+  if (!articles || articles.length === 0) {
     articleCount.textContent = '0 Stories';
     display.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; background: rgba(0,0,0,0.45); border-radius: 14px;">
         <p style="font-family: 'Black Ops One', cursive; color: var(--accent-primary); font-size: 1.2rem; margin: 0 0 10px 0;">
           No articles matched that filter
         </p>
-        <p style="margin: 0 0 16px 0; color: #eee;">
-          Try another keyword, switch region, or reset to the home feed.
-        </p>
+        <p style="margin: 0 0 16px 0; color: #eee;">Try another keyword, switch region, or reset to the home feed.</p>
         <button type="button" class="action-btn" onclick="resetHome()">↺ Back to Top Feed</button>
       </div>
     `;
     return;
   }
 
-  articleCount.textContent = `${filteredArticles.length} Stories`;
-  updateTicker(filteredArticles);
+  articleCount.textContent = `${articles.length} Stories`;
+  updateTicker(articles);
 
   const feedAds = getActiveFeedAds();
   let adPointer = 0;
 
-  filteredArticles.forEach((article, index) => {
+  articles.forEach((article, index) => {
     if (index > 0 && index % 4 === 0 && feedAds.length > 0) {
       const adToInject = feedAds[adPointer % feedAds.length];
       adPointer++;
@@ -739,7 +458,7 @@ function renderArticles() {
     const needsToggle = fullText.length > 175;
     const isBookmarked = savedArticles.some(item => item.url === article.url && item.title === article.title);
     const author = getAuthorLabel(article);
-    const imgSrc = isUsableImageUrl(article.image) ? article.image : createCategoryFallbackImage(article);
+    const imgSrc = article.image || fallbackImg;
     const isSpeaking = activeSpeechId === `card-${index}`;
 
     card.innerHTML = `
@@ -747,9 +466,7 @@ function renderArticles() {
         <img
           src="${escapeHtml(imgSrc)}"
           data-full="${escapeHtml(imgSrc)}"
-          data-fallback-stage="0"
-          referrerpolicy="no-referrer"
-          onerror="handleCardImageError(this, ${index})"
+          onerror="this.onerror=null;this.src='${fallbackImg}';this.dataset.full='${fallbackImg}';"
           class="clickable-image"
           alt="${escapeHtml(article.title || 'News image')}"
           loading="lazy"
@@ -798,18 +515,7 @@ function renderArticles() {
   saveAdsStorage();
 }
 
-function normalizeFeedArticle(raw = {}) {
-  const extractedImage = extractArticleImage(raw);
-  const categoryPhoto = createCategoryFallbackImage(raw);
-  const hasExplicitMedia = Boolean(extractedImage) && extractedImage !== categoryPhoto && !extractedImage.startsWith('data:image/svg+xml');
-  return {
-    ...raw,
-    image: extractedImage,
-    _hasExplicitMedia: hasExplicitMedia
-  };
-}
-
-// --- Secondary Live Backup & Pagination Feed (Pulling Images Directly From RSS API Response) ---
+// --- Secondary Live Backup & Pagination Feed ---
 async function fetchSecondaryRSSFeed(query, country, pageIndex = 0) {
   const topics = ['', 'breaking', 'business', 'technology', 'sports', 'world'];
   const extraTerm = pageIndex > 0 ? ` ${topics[pageIndex % topics.length]}` : '';
@@ -823,25 +529,14 @@ async function fetchSecondaryRSSFeed(query, country, pageIndex = 0) {
   const data = await res.json();
   if (!data.items || !data.items.length) throw new Error('No RSS items');
 
-  return data.items.slice(0, PAGE_SIZE).map((item) => {
-    const enclosureUrl = typeof item.enclosure === 'string'
-      ? item.enclosure
-      : (item.enclosure?.link || item.enclosure?.url || '');
-
-    return normalizeFeedArticle({
-      ...item,
-      title: item.title,
-      text: stripHtmlTags(item.description || item.content || item.title),
-      content: item.content,
-      description: item.description,
-      author: item.author || 'News Wire',
-      publish_date: item.pubDate,
-      image: item.image || item.thumbnail || enclosureUrl || '',
-      thumbnail: item.thumbnail || '',
-      enclosure: item.enclosure,
-      url: item.link
-    });
-  });
+  return data.items.slice(0, PAGE_SIZE).map(item => ({
+    title: item.title,
+    text: stripHtmlTags(item.description || item.content || item.title),
+    author: item.author || 'Google News Wire',
+    publish_date: item.pubDate,
+    image: item.enclosure?.link || item.thumbnail || fallbackImg,
+    url: item.link
+  }));
 }
 
 // --- Main Fetch with Infinite Scroll Support ---
@@ -866,7 +561,7 @@ async function fetchNews(query = '', append = false) {
   const trimmedQuery = currentQuery;
   const country = countrySelect.value;
   const countryLabel = countrySelect.options[countrySelect.selectedIndex].text;
-  const cacheKey = `vortexCache_${country}_${trimmedQuery.toLowerCase()}`;
+  const cacheKey = `pulseCache_${country}_${trimmedQuery.toLowerCase()}`;
 
   if (!append) {
     feedTitle.textContent = trimmedQuery
@@ -875,13 +570,13 @@ async function fetchNews(query = '', append = false) {
   }
 
   if (!navigator.onLine && !append) {
-    const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('vortexLastFeed') || 'null');
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('pulseLastFeed') || 'null');
     if (cached && cached.length) {
-      currentArticles = cached.map(normalizeFeedArticle);
+      currentArticles = cached;
       sourceBadge.textContent = 'Offline Cache';
       hasMoreNews = false;
       loadMoreBtn.style.display = 'none';
-      renderArticles();
+      renderArticles(getSortedArticles(currentArticles));
       return;
     }
   }
@@ -907,25 +602,21 @@ async function fetchNews(query = '', append = false) {
       throw new Error('No more primary results');
     }
 
-    const normalized = rawArticles.map(normalizeFeedArticle);
     sourceBadge.textContent = 'WorldNews Live';
-
     if (append) {
       const existingTitles = new Set(currentArticles.map(a => a.title));
-      const uniqueNew = normalized.filter(a => !existingTitles.has(a.title));
+      const uniqueNew = rawArticles.filter(a => !existingTitles.has(a.title));
       currentArticles = [...currentArticles, ...uniqueNew];
       if (uniqueNew.length === 0) hasMoreNews = false;
-      hydrateMissingOgImages(uniqueNew);
     } else {
-      currentArticles = normalized;
+      currentArticles = rawArticles;
       localStorage.setItem(cacheKey, JSON.stringify(currentArticles));
-      localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
+      localStorage.setItem('pulseLastFeed', JSON.stringify(currentArticles));
       if (trimmedQuery) saveRecentSearch(trimmedQuery);
-      hydrateMissingOgImages(currentArticles);
     }
 
     currentOffset += PAGE_SIZE;
-    renderArticles();
+    renderArticles(getSortedArticles(currentArticles));
   } catch (primaryErr) {
     try {
       const pageIdx = Math.floor(currentOffset / PAGE_SIZE);
@@ -937,28 +628,26 @@ async function fetchNews(query = '', append = false) {
         const uniqueNew = backupArticles.filter(a => !existingTitles.has(a.title));
         currentArticles = [...currentArticles, ...uniqueNew];
         if (uniqueNew.length === 0) hasMoreNews = false;
-        hydrateMissingOgImages(uniqueNew);
       } else {
         currentArticles = backupArticles;
         localStorage.setItem(cacheKey, JSON.stringify(currentArticles));
-        localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
+        localStorage.setItem('pulseLastFeed', JSON.stringify(currentArticles));
         if (trimmedQuery) saveRecentSearch(trimmedQuery);
-        hydrateMissingOgImages(currentArticles);
       }
 
       currentOffset += PAGE_SIZE;
-      renderArticles();
+      renderArticles(getSortedArticles(currentArticles));
     } catch (secondaryErr) {
       if (!append) {
-        const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('vortexLastFeed') || 'null');
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('pulseLastFeed') || 'null');
         if (cached && cached.length) {
-          currentArticles = cached.map(normalizeFeedArticle);
+          currentArticles = cached;
           sourceBadge.textContent = 'Cached Feed';
         } else {
-          currentArticles = demoFallbackArticles.map(normalizeFeedArticle);
+          currentArticles = demoFallbackArticles;
           sourceBadge.textContent = 'Starter Feed';
         }
-        renderArticles();
+        renderArticles(getSortedArticles(currentArticles));
       } else {
         hasMoreNews = false;
         showToast('No more stories available right now');
@@ -1080,7 +769,7 @@ function buildLeadSummaryText() {
   const pkg = document.getElementById('leadPackage').value.trim();
   const offer = document.getElementById('leadOffer').value.trim();
   const link = document.getElementById('leadLink').value.trim();
-  return `Hello Ezra! I want to advertise on VORTEXWIRE:\n• Business: ${biz}\n• Package: ${pkg}\n• Ad Offer: ${offer}\n• Contact/Link: ${link}`;
+  return `Hello Ezra! I want to advertise on PulseNews:\n• Business: ${biz}\n• Package: ${pkg}\n• Ad Offer: ${offer}\n• Contact/Link: ${link}`;
 }
 
 document.getElementById('clientLeadForm').addEventListener('submit', (e) => {
@@ -1100,7 +789,7 @@ document.getElementById('sendEmailLeadBtn').addEventListener('click', () => {
     return;
   }
 
-  const subject = `VORTEXWIRE Ad Booking — ${bizInput.value.trim()}`;
+  const subject = `PulseNews Ad Booking — ${bizInput.value.trim()}`;
   const mailtoUrl = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildLeadSummaryText())}`;
   window.location.href = mailtoUrl;
 });
@@ -1172,7 +861,7 @@ createAdForm.addEventListener('submit', (e) => {
 
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
   renderAdminAdsList();
   resetAdFormState();
 });
@@ -1205,7 +894,7 @@ window.toggleAdActive = function(adId) {
   ad.active = ad.active === false ? true : false;
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
   renderAdminAdsList();
   showToast(ad.active ? 'Ad resumed' : 'Ad paused');
 };
@@ -1216,7 +905,7 @@ window.deleteCustomAd = function(adId) {
   if (editingAdIdInput.value === adId) resetAdFormState();
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
   renderAdminAdsList();
   showToast('Ad removed');
 };
@@ -1237,7 +926,7 @@ document.getElementById('resetDefaultAdsBtn').addEventListener('click', () => {
   bannerCycleIndex = 0;
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
   renderAdminAdsList();
   resetAdFormState();
   showToast('Starter ads restored');
@@ -1375,11 +1064,11 @@ window.openReader = function(index) {
 
   activeReaderArticle = article;
   const fullText = article.text || article.summary || 'No detailed summary available.';
-  const imgSrc = isUsableImageUrl(article.image) ? article.image : createCategoryFallbackImage(article);
+  const imgSrc = article.image || fallbackImg;
   const isSaved = savedArticles.some(item => item.url === article.url && item.title === article.title);
 
   readerImg.src = imgSrc;
-  readerImg.onerror = () => { readerImg.src = createCategorySvgFallback(article); };
+  readerImg.onerror = () => { readerImg.src = fallbackImg; };
   readerMeta.textContent = `${getAuthorLabel(article)} • ${timeAgo(article.publish_date)} • ${estimateReadTime(fullText)}`;
   readerTitle.textContent = article.title || 'Untitled Story';
   readerText.textContent = fullText;
@@ -1399,9 +1088,7 @@ window.openReader = function(index) {
 function closeReader() {
   stopSpeech();
   readerModal.classList.remove('open');
-  if (!drawer.classList.contains('open') && !adStudioModal.classList.contains('open') && imageModal.style.display !== 'flex') {
-    document.body.style.overflow = '';
-  }
+  document.body.style.overflow = '';
   activeReaderArticle = null;
 }
 
@@ -1434,7 +1121,7 @@ readerSaveBtn.addEventListener('click', () => {
   const nowSaved = savedArticles.some(item => item.url === activeReaderArticle.url && item.title === activeReaderArticle.title);
   readerSaveBtn.textContent = nowSaved ? '★ Saved' : '☆ Save';
   readerSaveBtn.classList.toggle('active', nowSaved);
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
 });
 
 readerShareBtn.addEventListener('click', () => {
@@ -1473,7 +1160,7 @@ window.shareArticle = function(index) {
 
 // --- Bookmarks ---
 function saveBookmarksStorage() {
-  localStorage.setItem('vortexSavedNews', JSON.stringify(savedArticles));
+  localStorage.setItem('pulseSavedNews', JSON.stringify(savedArticles));
 }
 
 function updateBookmarksUI() {
@@ -1517,14 +1204,14 @@ window.toggleBookmarkByIndex = function(index) {
   const article = sorted[index];
   if (!article) return;
   toggleBookmarkObject(article);
-  renderArticles();
+  renderArticles(sorted);
 };
 
 window.removeSaved = function(idx) {
   savedArticles.splice(idx, 1);
   saveBookmarksStorage();
   updateBookmarksUI();
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
 };
 
 document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
@@ -1532,7 +1219,7 @@ document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
   savedArticles = [];
   saveBookmarksStorage();
   updateBookmarksUI();
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
   showToast('Cleared all saved articles');
 });
 
@@ -1549,9 +1236,7 @@ document.getElementById('openBookmarksBtn').addEventListener('click', () => {
 function closeDrawer() {
   drawer.classList.remove('open');
   backdrop.classList.remove('open');
-  if (!readerModal.classList.contains('open') && !adStudioModal.classList.contains('open') && imageModal.style.display !== 'flex') {
-    document.body.style.overflow = '';
-  }
+  document.body.style.overflow = '';
 }
 
 document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
@@ -1562,7 +1247,7 @@ function saveRecentSearch(term) {
   const clean = term.trim();
   if (!clean) return;
   recentSearches = [clean, ...recentSearches.filter(t => t.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
-  localStorage.setItem('vortexRecentSearches', JSON.stringify(recentSearches));
+  localStorage.setItem('pulseRecentSearches', JSON.stringify(recentSearches));
   renderRecentSearches();
 }
 
@@ -1579,7 +1264,7 @@ function renderRecentSearches() {
 
 document.getElementById('clearHistoryBtn').addEventListener('click', () => {
   recentSearches = [];
-  localStorage.removeItem('vortexRecentSearches');
+  localStorage.removeItem('pulseRecentSearches');
   renderRecentSearches();
 });
 
@@ -1609,10 +1294,9 @@ document.getElementById('categoryBar').addEventListener('click', (e) => {
   if (!pill) return;
   document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
   pill.classList.add('active');
-
+  const query = pill.getAttribute('data-query') || '';
   searchInput.value = '';
   toggleClearButton();
-  const query = pill.getAttribute('data-query') || '';
   fetchNews(query, false);
 });
 
@@ -1623,7 +1307,7 @@ countrySelect.addEventListener('change', () => {
 });
 
 sortSelect.addEventListener('change', () => {
-  renderArticles();
+  renderArticles(getSortedArticles(currentArticles));
 });
 
 gridViewBtn.addEventListener('click', () => {
