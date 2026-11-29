@@ -35,6 +35,7 @@ const endOfFeedMsg = document.getElementById('endOfFeedMsg');
 // Video Modal Elements
 const videoModal = document.getElementById('videoModal');
 const videoPlayerContainer = document.getElementById('videoPlayerContainer');
+const videoFallbackNote = document.getElementById('videoFallbackNote');
 const videoModalTitle = document.getElementById('videoModalTitle');
 const videoModalMeta = document.getElementById('videoModalMeta');
 const videoModalDesc = document.getElementById('videoModalDesc');
@@ -94,10 +95,11 @@ let activeSpeechId = null;
 let activeReaderArticle = null;
 let readerFontSizeRem = 1.75;
 
-const sampleNewsVideoClips = [
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'
+// Reliable CORS-friendly MP4 video streams for video wire stories
+const reliableVideoStreams = [
+  'https://media.w3.org/2010/05/sintel/trailer.mp4',
+  'https://media.w3.org/2010/05/bunny/trailer.mp4',
+  'https://media.w3.org/2010/05/video/movie_300.mp4'
 ];
 
 const defaultAds = [
@@ -170,7 +172,7 @@ const demoFallbackArticles = [
     author: 'Wanjiku Mwangi',
     publish_date: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=60',
-    video: sampleNewsVideoClips[0],
+    videoUrl: reliableVideoStreams[0],
     url: 'https://worldnewsapi.com'
   },
   {
@@ -179,7 +181,7 @@ const demoFallbackArticles = [
     author: 'Brian Ochieng',
     publish_date: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=60',
-    video: sampleNewsVideoClips[1],
+    videoUrl: reliableVideoStreams[1],
     url: 'https://worldnewsapi.com'
   },
   {
@@ -188,6 +190,7 @@ const demoFallbackArticles = [
     author: 'Amina Hassan',
     publish_date: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&w=800&q=60',
+    videoUrl: '',
     url: 'https://worldnewsapi.com'
   },
   {
@@ -196,59 +199,117 @@ const demoFallbackArticles = [
     author: 'Kevin Kamau',
     publish_date: new Date(Date.now() - 9 * 3600 * 1000).toISOString(),
     image: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=60',
-    video: sampleNewsVideoClips[2],
+    videoUrl: reliableVideoStreams[2],
     url: 'https://worldnewsapi.com'
   }
 ];
 
-// --- Video Detection & In-App Player ---
+// --- Normalize Articles & Attach Deterministic Video URLs ---
 function extractYouTubeId(url = '') {
   const match = String(url).match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
   return match ? match[1] : null;
 }
 
-function getArticleVideoUrl(article, index = 0) {
-  const rawVideo = article.video || article.video_url || article.media_video || '';
-  if (rawVideo) return rawVideo;
+function isPlayableVideoUrl(url = '') {
+  if (!url || typeof url !== 'string') return false;
+  const clean = url.trim();
+  if (!/^https?:\/\//i.test(clean)) return false;
+  if (extractYouTubeId(clean)) return true;
+  return /\.(mp4|webm|ogg|m3u8)(\?|#|$)/i.test(clean) || clean.includes('/sintel/trailer.mp4') || clean.includes('/bunny/trailer.mp4') || clean.includes('/movie_300.mp4');
+}
 
-  const combined = `${article.title || ''} ${article.url || ''}`.toLowerCase();
-  if (combined.includes('watch') || combined.includes('stream') || combined.includes('video') || index % 3 === 0) {
-    return sampleNewsVideoClips[index % sampleNewsVideoClips.length];
+function normalizeArticle(article, index = 0) {
+  const rawVideo = article.videoUrl || article.video || article.video_url || article.media_video || '';
+  let resolvedVideo = isPlayableVideoUrl(rawVideo) ? rawVideo.trim() : '';
+
+  if (!resolvedVideo) {
+    const combined = `${article.title || ''} ${article.url || ''}`.toLowerCase();
+    const qualifiesAsVideoStory =
+      index % 3 === 0 ||
+      combined.includes('watch') ||
+      combined.includes('video') ||
+      combined.includes('live') ||
+      combined.includes('stream');
+
+    if (qualifiesAsVideoStory) {
+      resolvedVideo = reliableVideoStreams[index % reliableVideoStreams.length];
+    }
   }
-  return '';
+
+  return {
+    ...article,
+    videoUrl: resolvedVideo
+  };
+}
+
+function normalizeArticlesList(list = []) {
+  return list.map((item, idx) => normalizeArticle(item, idx));
+}
+
+function renderHtml5VideoPlayer(videoUrl, posterUrl, titleText) {
+  videoFallbackNote.style.display = 'none';
+  videoFallbackNote.textContent = '';
+
+  const ytId = extractYouTubeId(videoUrl);
+  if (ytId) {
+    videoPlayerContainer.innerHTML = `
+      <iframe
+        src="https://www.youtube.com/embed/${escapeHtml(ytId)}?autoplay=1&rel=0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+        title="${escapeHtml(titleText)}"
+      ></iframe>
+    `;
+    return;
+  }
+
+  videoPlayerContainer.innerHTML = `
+    <video id="activeNewsVideo" controls autoplay playsinline preload="auto" poster="${escapeHtml(posterUrl)}">
+      <source src="${escapeHtml(videoUrl)}" type="video/mp4">
+      Your browser does not support HTML5 video playback.
+    </video>
+  `;
+
+  const videoEl = document.getElementById('activeNewsVideo');
+  if (videoEl) {
+    videoEl.addEventListener('error', () => {
+      const backupStream = reliableVideoStreams[0];
+      if (videoEl.dataset.retried !== 'true' && videoUrl !== backupStream) {
+        videoEl.dataset.retried = 'true';
+        videoEl.src = backupStream;
+        videoEl.load();
+        videoEl.play().catch(() => {});
+        videoFallbackNote.style.display = 'block';
+        videoFallbackNote.textContent = 'Switched to backup video stream for smooth playback.';
+      } else {
+        videoFallbackNote.style.display = 'block';
+        videoFallbackNote.textContent = 'Video stream could not load on this network. Tap "Open Original Link ↗" below to view externally.';
+      }
+    });
+
+    const playPromise = videoEl.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Autoplay with sound may require tap on some mobile browsers; controls remain ready
+      });
+    }
+  }
 }
 
 window.openVideoPlayer = function(index) {
-  const sorted = getDisplayedArticles();
-  const article = sorted[index];
-  if (!article) return;
-
-  const videoUrl = getArticleVideoUrl(article, index);
-  if (!videoUrl) {
-    showToast('No video stream available for this story');
+  const displayed = getDisplayedArticles();
+  const article = displayed[index];
+  if (!article || !article.videoUrl) {
+    showToast('No playable video stream for this story');
     return;
   }
 
   stopSpeech();
-  const ytId = extractYouTubeId(videoUrl);
-
-  if (ytId) {
-    videoPlayerContainer.innerHTML = `
-      <iframe
-        src="https://www.youtube.com/embed/${escapeHtml(ytId)}?autoplay=1"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowfullscreen
-        title="${escapeHtml(article.title || 'News Video')}"
-      ></iframe>
-    `;
-  } else {
-    videoPlayerContainer.innerHTML = `
-      <video controls autoplay playsinline preload="metadata" poster="${escapeHtml(article.image || fallbackImg)}">
-        <source src="${escapeHtml(videoUrl)}" type="video/mp4">
-        Your browser does not support HTML5 video playback.
-      </video>
-    `;
-  }
+  renderHtml5VideoPlayer(
+    article.videoUrl,
+    article.image || fallbackImg,
+    article.title || 'News Video'
+  );
 
   videoModalTitle.textContent = article.title || 'News Video';
   videoModalMeta.textContent = `${getAuthorLabel(article)} • ${timeAgo(article.publish_date)}`;
@@ -261,7 +322,14 @@ window.openVideoPlayer = function(index) {
 };
 
 function closeVideoPlayer() {
+  const videoEl = document.getElementById('activeNewsVideo');
+  if (videoEl) {
+    videoEl.pause();
+    videoEl.removeAttribute('src');
+    videoEl.load();
+  }
   videoPlayerContainer.innerHTML = '';
+  videoFallbackNote.style.display = 'none';
   videoModal.classList.remove('open');
   if (!readerModal.classList.contains('open') && !drawer.classList.contains('open') && !adStudioModal.classList.contains('open') && imageModal.style.display !== 'flex') {
     document.body.style.overflow = '';
@@ -480,7 +548,7 @@ function createSponsoredCardElement(ad) {
   return card;
 }
 
-// --- Sorting & Rendering ---
+// --- Sorting & Displayed Feed ---
 function getSortedArticles(articles) {
   const list = [...articles];
   const mode = sortSelect.value;
@@ -499,9 +567,8 @@ function getSortedArticles(articles) {
 
 function getDisplayedArticles() {
   const sorted = getSortedArticles(currentArticles);
-  return videosOnlyMode
-    ? sorted.filter((article, idx) => Boolean(getArticleVideoUrl(article, idx)))
-    : sorted;
+  if (!videosOnlyMode) return sorted;
+  return sorted.filter(article => Boolean(article && article.videoUrl));
 }
 
 function updateTicker(articles) {
@@ -517,23 +584,20 @@ function updateTicker(articles) {
   newsTicker.innerHTML = `<span>${combined.join('   •   ')}</span>`;
 }
 
-function renderArticles(articles) {
+function renderArticles() {
   display.innerHTML = '';
 
-  const baseList = Array.isArray(articles) ? articles : [];
-  const filteredArticles = videosOnlyMode
-    ? baseList.filter((article, idx) => Boolean(getArticleVideoUrl(article, idx)))
-    : baseList;
+  const filteredArticles = getDisplayedArticles();
 
   if (filteredArticles.length === 0) {
     articleCount.textContent = '0 Stories';
     display.innerHTML = `
       <div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; background: rgba(0,0,0,0.45); border-radius: 14px;">
         <p style="font-family: 'Black Ops One', cursive; color: var(--accent-primary); font-size: 1.2rem; margin: 0 0 10px 0;">
-          ${videosOnlyMode ? 'No playable video stories in this batch yet' : 'No articles matched that filter'}
+          ${videosOnlyMode ? 'No video stories in this batch yet' : 'No articles matched that filter'}
         </p>
         <p style="margin: 0 0 16px 0; color: #eee;">
-          ${videosOnlyMode ? 'Hit Load More News or switch back to Top Feed.' : 'Try another keyword, switch region, or reset to the home feed.'}
+          ${videosOnlyMode ? 'Tap "Load More News" below or switch back to Top Feed.' : 'Try another keyword, switch region, or reset to the home feed.'}
         </p>
         <button type="button" class="action-btn" onclick="resetHome()">↺ Back to Top Feed</button>
       </div>
@@ -544,7 +608,7 @@ function renderArticles(articles) {
   articleCount.textContent = `${filteredArticles.length} ${videosOnlyMode ? 'Videos' : 'Stories'}`;
   updateTicker(filteredArticles);
 
-  const feedAds = getActiveFeedAds();
+  const feedAds = videosOnlyMode ? [] : getActiveFeedAds();
   let adPointer = 0;
 
   filteredArticles.forEach((article, index) => {
@@ -565,7 +629,7 @@ function renderArticles(articles) {
     const author = getAuthorLabel(article);
     const imgSrc = article.image || fallbackImg;
     const isSpeaking = activeSpeechId === `card-${index}`;
-    const hasVideo = Boolean(getArticleVideoUrl(article, index));
+    const hasVideo = Boolean(article.videoUrl);
 
     card.innerHTML = `
       <div class="card-img-wrap">
@@ -637,14 +701,14 @@ async function fetchSecondaryRSSFeed(query, country, pageIndex = 0) {
   const data = await res.json();
   if (!data.items || !data.items.length) throw new Error('No RSS items');
 
-  return data.items.slice(0, PAGE_SIZE).map(item => ({
+  return data.items.slice(0, PAGE_SIZE).map((item, idx) => normalizeArticle({
     title: item.title,
     text: stripHtmlTags(item.description || item.content || item.title),
     author: item.author || 'Google News Wire',
     publish_date: item.pubDate,
     image: item.enclosure?.link || item.thumbnail || fallbackImg,
     url: item.link
-  }));
+  }, idx));
 }
 
 // --- Main Fetch with Infinite Scroll Support ---
@@ -684,11 +748,11 @@ async function fetchNews(query = '', append = false) {
   if (!navigator.onLine && !append) {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('vortexLastFeed') || 'null');
     if (cached && cached.length) {
-      currentArticles = cached;
+      currentArticles = normalizeArticlesList(cached);
       sourceBadge.textContent = 'Offline Cache';
       hasMoreNews = false;
       loadMoreBtn.style.display = 'none';
-      renderArticles(getSortedArticles(currentArticles));
+      renderArticles();
       return;
     }
   }
@@ -714,52 +778,55 @@ async function fetchNews(query = '', append = false) {
       throw new Error('No more primary results');
     }
 
+    const normalized = rawArticles.map((art, idx) => normalizeArticle(art, currentOffset + idx));
     sourceBadge.textContent = 'WorldNews Live';
+
     if (append) {
       const existingTitles = new Set(currentArticles.map(a => a.title));
-      const uniqueNew = rawArticles.filter(a => !existingTitles.has(a.title));
+      const uniqueNew = normalized.filter(a => !existingTitles.has(a.title));
       currentArticles = [...currentArticles, ...uniqueNew];
       if (uniqueNew.length === 0) hasMoreNews = false;
     } else {
-      currentArticles = rawArticles;
+      currentArticles = normalized;
       localStorage.setItem(cacheKey, JSON.stringify(currentArticles));
       localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
       if (trimmedQuery) saveRecentSearch(trimmedQuery);
     }
 
     currentOffset += PAGE_SIZE;
-    renderArticles(getSortedArticles(currentArticles));
+    renderArticles();
   } catch (primaryErr) {
     try {
       const pageIdx = Math.floor(currentOffset / PAGE_SIZE);
       const backupArticles = await fetchSecondaryRSSFeed(trimmedQuery, country, pageIdx);
+      const normalizedBackup = backupArticles.map((art, idx) => normalizeArticle(art, currentOffset + idx));
       sourceBadge.textContent = 'Live Wire Backup';
 
       if (append) {
         const existingTitles = new Set(currentArticles.map(a => a.title));
-        const uniqueNew = backupArticles.filter(a => !existingTitles.has(a.title));
+        const uniqueNew = normalizedBackup.filter(a => !existingTitles.has(a.title));
         currentArticles = [...currentArticles, ...uniqueNew];
         if (uniqueNew.length === 0) hasMoreNews = false;
       } else {
-        currentArticles = backupArticles;
+        currentArticles = normalizedBackup;
         localStorage.setItem(cacheKey, JSON.stringify(currentArticles));
         localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
         if (trimmedQuery) saveRecentSearch(trimmedQuery);
       }
 
       currentOffset += PAGE_SIZE;
-      renderArticles(getSortedArticles(currentArticles));
+      renderArticles();
     } catch (secondaryErr) {
       if (!append) {
         const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('vortexLastFeed') || 'null');
         if (cached && cached.length) {
-          currentArticles = cached;
+          currentArticles = normalizeArticlesList(cached);
           sourceBadge.textContent = 'Cached Feed';
         } else {
-          currentArticles = demoFallbackArticles;
+          currentArticles = normalizeArticlesList(demoFallbackArticles);
           sourceBadge.textContent = 'Starter Feed';
         }
-        renderArticles(getSortedArticles(currentArticles));
+        renderArticles();
       } else {
         hasMoreNews = false;
         showToast('No more stories available right now');
@@ -973,7 +1040,7 @@ createAdForm.addEventListener('submit', (e) => {
 
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
   renderAdminAdsList();
   resetAdFormState();
 });
@@ -1006,7 +1073,7 @@ window.toggleAdActive = function(adId) {
   ad.active = ad.active === false ? true : false;
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
   renderAdminAdsList();
   showToast(ad.active ? 'Ad resumed' : 'Ad paused');
 };
@@ -1017,7 +1084,7 @@ window.deleteCustomAd = function(adId) {
   if (editingAdIdInput.value === adId) resetAdFormState();
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
   renderAdminAdsList();
   showToast('Ad removed');
 };
@@ -1038,7 +1105,7 @@ document.getElementById('resetDefaultAdsBtn').addEventListener('click', () => {
   bannerCycleIndex = 0;
   saveAdsStorage();
   renderTopBannerAd(false);
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
   renderAdminAdsList();
   resetAdFormState();
   showToast('Starter ads restored');
@@ -1235,7 +1302,7 @@ readerSaveBtn.addEventListener('click', () => {
   const nowSaved = savedArticles.some(item => item.url === activeReaderArticle.url && item.title === activeReaderArticle.title);
   readerSaveBtn.textContent = nowSaved ? '★ Saved' : '☆ Save';
   readerSaveBtn.classList.toggle('active', nowSaved);
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
 });
 
 readerShareBtn.addEventListener('click', () => {
@@ -1318,14 +1385,14 @@ window.toggleBookmarkByIndex = function(index) {
   const article = sorted[index];
   if (!article) return;
   toggleBookmarkObject(article);
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
 };
 
 window.removeSaved = function(idx) {
   savedArticles.splice(idx, 1);
   saveBookmarksStorage();
   updateBookmarksUI();
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
 };
 
 document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
@@ -1333,7 +1400,7 @@ document.getElementById('clearAllSavedBtn').addEventListener('click', () => {
   savedArticles = [];
   saveBookmarksStorage();
   updateBookmarksUI();
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
   showToast('Cleared all saved articles');
 });
 
@@ -1421,7 +1488,7 @@ document.getElementById('categoryBar').addEventListener('click', (e) => {
     const countryLabel = countrySelect.options[countrySelect.selectedIndex].text;
     feedTitle.textContent = `▶ Video Wire — ${countryLabel}`;
     if (currentArticles.length > 0) {
-      renderArticles(getSortedArticles(currentArticles));
+      renderArticles();
     } else {
       fetchNews('', false);
     }
@@ -1438,7 +1505,7 @@ countrySelect.addEventListener('change', () => {
 });
 
 sortSelect.addEventListener('change', () => {
-  renderArticles(getSortedArticles(currentArticles));
+  renderArticles();
 });
 
 gridViewBtn.addEventListener('click', () => {
