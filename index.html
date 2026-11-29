@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="sunset">
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PulseNews // Global & Kenya Feed</title>
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseNews // Live Kenya & Global Feed</title>
+
   <!-- Google Fonts: Black Ops One & Rancho -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,19 +16,43 @@
 <body>
 
   <!-- Top Fixed Header & Breaking Ticker -->
-  <header class="top-bar">
+  <header class="top-bar" id="topBar">
     <div class="ticker-wrap">
-      <div class="ticker-badge">LIVE</div>
-      <div class="ticker-move" id="newsTicker">
-        <span>Loading latest headlines...</span>
+      <div class="ticker-badge">⚡ LIVE WIRE</div>
+      <div class="ticker-track">
+        <div class="ticker-move" id="newsTicker">
+          <span>Syncing latest headlines across Kenya & the globe...</span>
+        </div>
       </div>
+      <div class="net-status" id="netStatus" title="Connection Status">● ONLINE</div>
     </div>
 
     <div class="nav-controls">
-      <div class="brand" onclick="resetHome()">PULSE<span>NEWS</span></div>
+      <div class="brand-row">
+        <div class="brand" onclick="resetHome()" title="Reset to Home Feed">
+          PULSE<span>NEWS</span>
+        </div>
 
-      <form class="form">
-        <select id="countrySelect" title="Filter by Country">
+        <div class="header-right-tools">
+          <button type="button" id="openAdStudioBtn" class="advertise-cta-btn" title="Promote Your Business Here">
+            📢 Advertise
+          </button>
+
+          <select id="themeSelect" class="theme-select" aria-label="Choose Visual Theme" title="Switch Theme">
+            <option value="sunset">🌅 Sunset</option>
+            <option value="cyber">⚡ Cyber Neon</option>
+            <option value="midnight">🌑 Midnight</option>
+            <option value="emerald">📟 Matrix</option>
+          </select>
+
+          <button type="button" id="openBookmarksBtn" class="saved-btn" title="View Saved Articles">
+            ★ Saved (<span id="savedCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <form class="form" id="searchForm">
+        <select id="countrySelect" aria-label="Select Country">
           <option value="ke" selected>🇰🇪 Kenya</option>
           <option value="">🌍 Global</option>
           <option value="us">🇺🇸 USA</option>
@@ -36,59 +60,272 @@
           <option value="ng">🇳🇬 Nigeria</option>
           <option value="za">🇿🇦 South Africa</option>
         </select>
-        <input class="text" type="text" placeholder="Search topics, events, people...">
-        <button class="button" type="submit">Search</button>
-      </form>
 
-      <button id="openBookmarksBtn" class="saved-btn" title="View Saved Articles">
-        ★ Saved (<span id="savedCount">0</span>)
-      </button>
+        <div class="input-wrap">
+          <input class="text" id="searchInput" type="text" placeholder="Search news (Press / to focus)..." autocomplete="off">
+          <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Clear search">&times;</button>
+        </div>
+
+        <button class="button" type="submit">Go</button>
+      </form>
     </div>
 
     <!-- Category Quick-Filter Pills -->
     <div class="category-bar" id="categoryBar">
-      <button class="cat-pill active" data-query="">🔥 Top Local</button>
-      <button class="cat-pill" data-query="technology">💻 Tech & AI</button>
-      <button class="cat-pill" data-query="sports">⚽ Sports</button>
-      <button class="cat-pill" data-query="business">📈 Business</button>
-      <button class="cat-pill" data-query="entertainment">🎬 Entertainment</button>
-      <button class="cat-pill" data-query="science">🚀 Science</button>
+      <button class="cat-pill active" data-query="">🔥 Top Feed</button>
+      <button class="cat-pill" data-query="Nairobi OR Kenya">🇰🇪 Local Pulse</button>
+      <button class="cat-pill" data-query="technology OR AI">💻 Tech & AI</button>
+      <button class="cat-pill" data-query="Premier League OR football OR sports">⚽ Sports</button>
+      <button class="cat-pill" data-query="economy OR business OR crypto">📈 Business</button>
+      <button class="cat-pill" data-query="entertainment OR music OR movies">🎬 Culture</button>
+      <button class="cat-pill" data-query="science OR space">🚀 Science</button>
       <button class="cat-pill" data-query="health">🧬 Health</button>
     </div>
   </header>
 
-  <!-- Main News Grid -->
-  <main>
-    <div class="status-bar">
-      <span id="feedTitle">Showing: Top News in Kenya</span>
-      <span id="articleCount"></span>
+  <!-- Main Content -->
+  <main class="main-container">
+    <!-- Dynamic Top Spotlight Banner Ad -->
+    <section class="top-banner-ad" id="topBannerAd" aria-label="Featured Sponsor">
+      <div class="banner-ad-left">
+        <div class="banner-top-meta">
+          <span class="ad-tag">SPONSORED SPOTLIGHT</span>
+          <span class="banner-sponsor-pill" id="bannerSponsorLabel">Partner</span>
+        </div>
+        <h2 id="bannerAdTitle">Boost Your Business Here — Reach Thousands of Daily Readers!</h2>
+        <p id="bannerAdDesc">Feature your shop, brand, or service right at the top of PulseNews.</p>
+      </div>
+      <div class="banner-ad-right">
+        <button type="button" id="bannerAdBtn" class="banner-cta-btn">Book This Spot ↗</button>
+        <button type="button" id="nextBannerBtn" class="banner-cycle-btn" title="Next Featured Sponsor">⇄ Next</button>
+      </div>
+    </section>
+
+    <!-- Recent Searches Bar -->
+    <div class="recent-searches" id="recentSearchesWrap" style="display: none;">
+      <span class="recent-label">Recent:</span>
+      <div id="recentSearchesList" class="recent-chips"></div>
+      <button type="button" id="clearHistoryBtn" class="clear-history-btn" title="Clear Search History">Clear</button>
     </div>
-    <div class="display"></div>
+
+    <!-- Feed Toolbar: Status + Sort + Layout Toggle -->
+    <div class="feed-toolbar">
+      <div class="status-group">
+        <span id="feedTitle">Top Headlines — 🇰🇪 Kenya</span>
+        <span id="sourceBadge" class="source-pill">Primary Feed</span>
+        <span id="articleCount" class="pill-count">Loading</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <select id="sortSelect" aria-label="Sort Articles">
+          <option value="newest">🕒 Newest</option>
+          <option value="oldest">🕰️ Oldest</option>
+          <option value="shortest">⚡ Quick Read</option>
+          <option value="longest">📚 Deep Dive</option>
+        </select>
+
+        <div class="view-toggle" role="group" aria-label="Layout Mode">
+          <button type="button" id="gridViewBtn" class="view-btn active" title="Grid View">⊞ Grid</button>
+          <button type="button" id="listViewBtn" class="view-btn" title="Compact List View">☰ List</button>
+        </div>
+
+        <button type="button" id="refreshBtn" class="icon-action-btn" title="Force Fresh Fetch">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- News Container -->
+    <div class="display" id="newsDisplay"></div>
+
+    <!-- Infinite Scroll Loader & Manual Trigger -->
+    <div class="infinite-footer" id="infiniteFooter">
+      <div id="scrollLoader" class="scroll-loader" style="display: none;">
+        <span class="spinner"></span> Loading more stories...
+      </div>
+      <button type="button" id="loadMoreBtn" class="load-more-btn">⬇ Load More News</button>
+      <p id="endOfFeedMsg" class="end-of-feed" style="display: none;">You've reached the end of this feed.</p>
+    </div>
   </main>
 
+  <!-- Monetization & Ad Studio Modal -->
+  <div id="adStudioModal" class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="adStudioHeading">
+    <div class="reader-box ad-studio-box">
+      <div class="reader-top">
+        <div class="ad-tabs">
+          <button type="button" class="ad-tab-btn active" data-tab="rateCardTab">💰 Advertise With Us</button>
+          <button type="button" class="ad-tab-btn" data-tab="manageAdsTab">⚙️ Ad Manager (Owner)</button>
+        </div>
+        <button type="button" id="closeAdStudioBtn" class="close-x" aria-label="Close Ad Studio">&times;</button>
+      </div>
+
+      <!-- Tab 1: Client Rate Card & Instant Booking -->
+      <div class="reader-body ad-tab-panel active" id="rateCardTab">
+        <h2 id="adStudioHeading" class="studio-title">Grow Your Business on PulseNews</h2>
+        <p class="studio-sub">Promote your shop, brand, service, or event directly inside our live news feed.</p>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <span class="tier-badge">STARTER</span>
+            <h3>In-Feed Native Card</h3>
+            <div class="price-tag">KES 1,500 <span>/ week</span></div>
+            <ul>
+              <li>✓ Appears naturally inside the news feed</li>
+              <li>✓ Custom photo, headline & offer</li>
+              <li>✓ Direct WhatsApp or Website button</li>
+            </ul>
+            <button type="button" class="book-tier-btn" onclick="selectPackageForBooking('In-Feed Native Card (KES 1,500/wk)')">Select Package</button>
+          </div>
+
+          <div class="price-card featured-tier">
+            <span class="tier-badge">MOST POPULAR</span>
+            <h3>Top Spotlight Banner</h3>
+            <div class="price-tag">KES 3,000 <span>/ week</span></div>
+            <ul>
+              <li>✓ Pinned at the very top of the page</li>
+              <li>✓ High visibility on mobile & desktop</li>
+              <li>✓ Direct call-to-action button</li>
+            </ul>
+            <button type="button" class="book-tier-btn" onclick="selectPackageForBooking('Top Spotlight Banner (KES 3,000/wk)')">Select Package</button>
+          </div>
+
+          <div class="price-card">
+            <span class="tier-badge">VIP DOMINANCE</span>
+            <h3>Banner + In-Feed Combo</h3>
+            <div class="price-tag">KES 4,000 <span>/ week</span></div>
+            <ul>
+              <li>✓ Top Spotlight Banner + In-Feed Cards</li>
+              <li>✓ Priority placement across categories</li>
+              <li>✓ Live views & clicks tracking</li>
+            </ul>
+            <button type="button" class="book-tier-btn" onclick="selectPackageForBooking('Banner + In-Feed Combo (KES 4,000/wk)')">Select Package</button>
+          </div>
+        </div>
+
+        <form id="clientLeadForm" class="lead-form">
+          <h3>Book Your Ad Slot</h3>
+          <div class="lead-grid">
+            <input type="text" id="leadBizName" placeholder="Your Business / Brand Name" required>
+            <input type="text" id="leadPackage" value="Top Spotlight Banner (KES 3,000/wk)" required>
+            <input type="text" id="leadOffer" placeholder="Short Ad Headline / Offer (e.g. 20% Off Cuts!)" required>
+            <input type="text" id="leadLink" placeholder="Your WhatsApp Number or Website Link" required>
+          </div>
+          <div class="lead-actions-row">
+            <button type="submit" class="whatsapp-submit-btn">📲 Send via WhatsApp</button>
+            <button type="button" id="sendEmailLeadBtn" class="email-submit-btn">✉️ Send via Email</button>
+          </div>
+        </form>
+
+        <div class="studio-contact-bar">
+          <span>Direct Ad Desk:</span>
+          <a href="https://wa.me/254710865376" target="_blank" rel="noopener noreferrer">WhatsApp: +254 710 865 376</a>
+          <span>•</span>
+          <a href="mailto:ezranzioki@gmail.com">ezranzioki@gmail.com</a>
+        </div>
+      </div>
+
+      <!-- Tab 2: Owner Ad Manager (Create, Toggle, Edit & Track Live Ads) -->
+      <div class="reader-body ad-tab-panel" id="manageAdsTab" style="display: none;">
+        <div class="manager-top-bar">
+          <div>
+            <h2 class="studio-title" style="margin-bottom:2px;">Owner Ad Manager</h2>
+            <p class="studio-sub" style="margin-bottom:0;">Create, pause, or track live client ads. Total Revenue Potential: <strong id="estimatedAdValue" style="color:var(--accent-tertiary);">KES 0</strong></p>
+          </div>
+          <div class="manager-io-btns">
+            <button type="button" id="exportAdsBtn" class="reader-tool-btn" title="Copy JSON Backup">📋 Export Ads</button>
+            <button type="button" id="resetDefaultAdsBtn" class="reader-tool-btn" title="Restore Starter Ads">↺ Reset Starters</button>
+          </div>
+        </div>
+
+        <form id="createAdForm" class="lead-form" style="margin-top:14px;">
+          <h3 id="adFormModeTitle">Publish a New Live Ad</h3>
+          <input type="hidden" id="editingAdId" value="">
+          <div class="lead-grid">
+            <select id="newAdSlot" required>
+              <option value="feed">📰 In-Feed Native Card</option>
+              <option value="banner">🏆 Top Spotlight Banner</option>
+            </select>
+            <input type="text" id="newAdSponsor" placeholder="Sponsor Name (e.g. Sheevy Barbers)" required>
+            <input type="text" id="newAdHeadline" placeholder="Ad Headline (e.g. Fresh Fades in Kasarani)" required>
+            <input type="text" id="newAdDesc" placeholder="Ad Description / Promo Details" required>
+            <input type="url" id="newAdImage" placeholder="Image URL (optional for banner)">
+            <input type="text" id="newAdCtaText" placeholder="Button Text (e.g. Book via WhatsApp)" value="Check Offer ↗" required>
+            <input type="text" id="newAdUrl" placeholder="Destination URL or https://wa.me/254..." required>
+            <input type="text" id="newAdRateLabel" placeholder="Deal/Rate Note (e.g. KES 1,500/wk)" value="Active Campaign">
+          </div>
+
+          <!-- Live Ad Preview Box -->
+          <div class="ad-live-preview" id="adLivePreview">
+            <span class="ad-tag">LIVE PREVIEW</span>
+            <div id="previewHeadline" style="font-family:'Black Ops One',cursive; color:var(--accent-primary); font-size:1rem;">Your Ad Headline</div>
+            <div id="previewDesc" style="font-family:'Rancho',cursive; font-size:1.35rem; color:#e2e8f0;">Your promotional offer message appears here.</div>
+          </div>
+
+          <div class="lead-actions-row" style="margin-top:12px;">
+            <button type="submit" id="publishAdSubmitBtn" class="whatsapp-submit-btn">+ Publish Live Ad</button>
+            <button type="button" id="cancelEditAdBtn" class="reader-tool-btn" style="display:none;">Cancel Edit</button>
+          </div>
+        </form>
+
+        <h3 style="font-family:'Black Ops One',cursive; color:var(--accent-primary); margin:18px 0 10px 0;">Active & Paused Campaigns</h3>
+        <div id="activeAdsList" class="active-ads-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reader Mode Modal with Reading Progress Bar -->
+  <div id="readerModal" class="reader-modal" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+    <div class="reader-box">
+      <div class="reader-progress-track">
+        <div class="reader-progress-fill" id="readerProgressFill"></div>
+      </div>
+
+      <div class="reader-top">
+        <div class="reader-controls">
+          <button type="button" id="fontSmallerBtn" class="reader-tool-btn" title="Smaller Text">A-</button>
+          <button type="button" id="fontLargerBtn" class="reader-tool-btn" title="Larger Text">A+</button>
+          <button type="button" id="readerSpeakBtn" class="reader-tool-btn">🔊 Listen</button>
+          <button type="button" id="readerSaveBtn" class="reader-tool-btn">☆ Save</button>
+          <button type="button" id="readerShareBtn" class="reader-tool-btn">🔗 Share</button>
+        </div>
+        <button type="button" id="closeReaderBtn" class="close-x" aria-label="Close Reader">&times;</button>
+      </div>
+
+      <div class="reader-body" id="readerBody">
+        <img id="readerImg" src="" alt="" class="reader-hero-img">
+        <div class="reader-meta" id="readerMeta"></div>
+        <h2 id="readerTitle"></h2>
+        <p id="readerText" class="reader-story"></p>
+        <div class="reader-footer">
+          <span id="readerPercent" class="reader-percent-label">0% read</span>
+          <a id="readerSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="source-link">Read Original Source ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Slide-out Bookmarks Drawer -->
-  <aside id="bookmarksDrawer" class="drawer">
+  <aside id="bookmarksDrawer" class="drawer" aria-label="Saved Articles">
     <div class="drawer-header">
       <h2>★ Saved Articles</h2>
-      <button id="closeDrawerBtn">&times;</button>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button type="button" id="clearAllSavedBtn" class="clear-saved-all" title="Clear All Saved">Clear</button>
+        <button type="button" id="closeDrawerBtn" class="close-x" aria-label="Close Bookmarks">&times;</button>
+      </div>
     </div>
-    <div id="bookmarksList" class="drawer-content">
-      <p class="empty-msg">No saved articles yet. Click ☆ on any card to bookmark it!</p>
-    </div>
+    <div id="bookmarksList" class="drawer-content"></div>
   </aside>
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
   <!-- Full-Screen Image Modal -->
-  <div id="imageModal">
-    <span id="closeModal">&times;</span>
+  <div id="imageModal" role="dialog" aria-modal="true" aria-label="Enlarged Image Preview">
+    <button type="button" id="closeModal" class="close-x" aria-label="Close Image">&times;</button>
     <img id="modalImg" src="" alt="Enlarged news preview">
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="toast">Link copied to clipboard!</div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Back to Top Button -->
-  <button id="backToTop" title="Back to Top">↑</button>
+  <button type="button" id="backToTop" title="Back to Top" aria-label="Back to Top">↑</button>
 
   <script src="main.js"></script>
 </body>
