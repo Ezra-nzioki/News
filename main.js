@@ -145,9 +145,6 @@ const defaultAds = [
 
 let customAds = JSON.parse(localStorage.getItem('vortexCustomAds')) || defaultAds;
 
-// Clean non-gazette fallback image
-const fallbackImg = 'https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=800&q=60';
-
 const demoFallbackArticles = [
   {
     title: 'Nairobi Tech Hub Unveils Solar-Powered AI Edge Labs',
@@ -182,6 +179,261 @@ const demoFallbackArticles = [
     url: 'https://worldnewsapi.com'
   }
 ];
+
+// --- Category-Matched Photo & Gradient Fallbacks (No Static Newspaper Photo) ---
+const categoryMedia = {
+  business: {
+    label: 'BUSINESS & MARKETS',
+    photo: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?auto=format&fit=crop&w=800&q=60',
+    start: '#0f2027',
+    end: '#2c5364',
+    accent: '#ffd700'
+  },
+  sports: {
+    label: 'SPORTS WIRE',
+    photo: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=60',
+    start: '#134e5e',
+    end: '#71b280',
+    accent: '#00ff88'
+  },
+  tech: {
+    label: 'TECH & AI',
+    photo: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=60',
+    start: '#141e30',
+    end: '#243b55',
+    accent: '#00e6ff'
+  },
+  science: {
+    label: 'SCIENCE & SPACE',
+    photo: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=60',
+    start: '#0f0c29',
+    end: '#302b63',
+    accent: '#38bdf8'
+  },
+  health: {
+    label: 'HEALTH BRIEF',
+    photo: 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=800&q=60',
+    start: '#1d4350',
+    end: '#a43931',
+    accent: '#4ade80'
+  },
+  culture: {
+    label: 'CULTURE & MEDIA',
+    photo: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=60',
+    start: '#3a1c71',
+    end: '#d76d77',
+    accent: '#ffd700'
+  },
+  general: {
+    label: 'KENYA & GLOBAL WIRE',
+    photo: 'https://images.unsplash.com/photo-1489370603040-dc6c28f66335?auto=format&fit=crop&w=800&q=60',
+    start: '#1f1c2c',
+    end: '#928dab',
+    accent: '#ffd700'
+  }
+};
+
+function detectStoryCategory(article = {}) {
+  const text = `${article.title || ''} ${article.text || article.summary || ''} ${currentQuery || ''}`.toLowerCase();
+  if (/\b(business|economy|bank|ceo|market|finance|trade|crypto|tax|investment|shilling|ksh|developer|zoning)\b/.test(text)) return 'business';
+  if (/\b(football|soccer|premier league|league|match|coach|team|goal|sport|athletics|cup|stars)\b/.test(text)) return 'sports';
+  if (/\b(tech|ai|artificial intelligence|software|app|cyber|digital|robot|data)\b/.test(text)) return 'tech';
+  if (/\b(science|space|nasa|climate|planet|research|physics|orbit)\b/.test(text)) return 'science';
+  if (/\b(health|medical|hospital|disease|doctor|vaccine|wellness|sha)\b/.test(text)) return 'health';
+  if (/\b(music|movie|film|artist|culture|entertainment|concert|show|comedy|actor)\b/.test(text)) return 'culture';
+  return 'general';
+}
+
+function createCategorySvgFallback(article = {}) {
+  const cat = detectStoryCategory(article);
+  const theme = categoryMedia[cat] || categoryMedia.general;
+  const safeTitle = String(article.title || 'VORTEXWIRE DISPATCH')
+    .replace(/[^\x20-\x7E]/g, '')
+    .replace(/[<>&"']/g, '')
+    .slice(0, 44);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${theme.start}"/><stop offset="100%" stop-color="${theme.end}"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><rect x="40" y="38" width="230" height="32" rx="6" fill="${theme.accent}"/><text x="54" y="60" font-family="sans-serif" font-weight="bold" font-size="14" fill="#090a0f">${theme.label}</text><text x="40" y="210" font-family="sans-serif" font-weight="bold" font-size="30" fill="#ffffff">${safeTitle}</text><text x="40" y="400" font-family="sans-serif" font-weight="bold" font-size="15" fill="${theme.accent}">VORTEXWIRE LIVE</text></svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+function createCategoryFallbackImage(article = {}) {
+  const cat = detectStoryCategory(article);
+  const theme = categoryMedia[cat] || categoryMedia.general;
+  return theme.photo || createCategorySvgFallback(article);
+}
+
+// --- Priority Image Extraction From API / RSS Payloads ---
+function decodeHtmlEntities(str = '') {
+  if (!str || typeof str !== 'string') return '';
+  const textarea = document.createElement('textarea');
+  textarea.innerHTML = str;
+  return textarea.value;
+}
+
+function isUsableImageUrl(url = '') {
+  if (!url || typeof url !== 'string') return false;
+  const clean = url.trim().replace(/^http:\/\//i, 'https://');
+  if (!clean) return false;
+  if (clean.startsWith('data:image/')) return true;
+  if (!/^https?:\/\//i.test(clean)) return false;
+  if (/(1x1|pixel|tracker|blank\.gif|spacer|favicon|feedburner)/i.test(clean)) return false;
+  return true;
+}
+
+function extractFirstImgFromHtml(html = '') {
+  if (!html || typeof html !== 'string') return '';
+  const decoded = decodeHtmlEntities(html);
+  const match = decoded.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return match && match[1] ? match[1].trim() : '';
+}
+
+function extractMediaFromObject(obj) {
+  if (!obj) return '';
+  if (typeof obj === 'string') return isUsableImageUrl(obj) ? obj.trim() : '';
+  if (Array.isArray(obj)) {
+    for (const entry of obj) {
+      const found = extractMediaFromObject(entry);
+      if (found) return found;
+    }
+    return '';
+  }
+  if (typeof obj === 'object') {
+    const typeStr = String(obj.type || obj['@type'] || obj.medium || '').toLowerCase();
+    const candidate = obj.link || obj.url || obj.href || obj.src || obj['@url'] || '';
+    if (candidate && isUsableImageUrl(candidate)) {
+      if (!typeStr || typeStr.includes('image') || /\.(jpg|jpeg|png|webp|gif|avif)(\?|#|$)/i.test(candidate)) {
+        return candidate.trim();
+      }
+    }
+  }
+  return '';
+}
+
+function extractArticleImage(raw = {}) {
+  // 1. Direct image fields in priority order
+  const directCandidates = [
+    raw.urlToImage,
+    raw.image,
+    raw.image_url,
+    raw.thumbnail,
+    raw.url_to_image,
+    raw.cover_image
+  ];
+  for (const field of directCandidates) {
+    if (isUsableImageUrl(field)) return field.trim();
+  }
+
+  // 2. RSS media tags / enclosure (rss2json puts enclosure link on item.enclosure.link or item.enclosure)
+  const rssMediaCandidates = [
+    raw['media:content'],
+    raw.mediaContent,
+    raw.media_content,
+    raw['media:thumbnail'],
+    raw.mediaThumbnail,
+    raw.media_thumbnail,
+    raw.enclosure
+  ];
+  for (const mediaField of rssMediaCandidates) {
+    const extracted = extractMediaFromObject(mediaField);
+    if (extracted) return extracted;
+  }
+
+  const rawXml = String(raw.rawXml || raw.xml || '');
+  if (rawXml) {
+    const mediaTagMatch = rawXml.match(/<(?:media:content|media:thumbnail)[^>]+url=["']([^"']+)["']/i);
+    if (mediaTagMatch && isUsableImageUrl(mediaTagMatch[1])) {
+      return mediaTagMatch[1].trim();
+    }
+    const encImgMatch = rawXml.match(/<enclosure[^>]+type=["']image\/[^"']*["'][^>]+url=["']([^"']+)["']|<enclosure[^>]+url=["']([^"']+)["'][^>]+type=["']image\/[^"']*["']/i);
+    const encUrl = encImgMatch ? (encImgMatch[1] || encImgMatch[2]) : '';
+    if (isUsableImageUrl(encUrl)) {
+      return encUrl.trim();
+    }
+  }
+
+  // 3. og:image or first valid <img> inside content:encoded / description HTML
+  if (isUsableImageUrl(raw.ogImage || raw['og:image'])) {
+    return (raw.ogImage || raw['og:image']).trim();
+  }
+
+  const htmlSources = [
+    raw['content:encoded'],
+    raw.contentEncoded,
+    raw.content,
+    raw.description,
+    raw.summary,
+    raw.text
+  ];
+  for (const htmlChunk of htmlSources) {
+    const imgInHtml = extractFirstImgFromHtml(htmlChunk);
+    if (isUsableImageUrl(imgInHtml)) return imgInHtml;
+  }
+
+  // 4. Smart category-themed fallback only when no image field exists on the item
+  return createCategoryFallbackImage(raw);
+}
+
+// --- Open Graph (og:image) Resolver for Articles Without Direct/RSS Images ---
+const ogImageCache = new Map();
+
+function decodeGoogleNewsUrl(url = '') {
+  try {
+    const u = new URL(url);
+    const nested = u.searchParams.get('url');
+    if (nested && /^https?:\/\//i.test(nested)) return nested;
+  } catch (_) {}
+  return url;
+}
+
+async function fetchOpenGraphImage(articleUrl = '') {
+  const targetUrl = decodeGoogleNewsUrl(articleUrl);
+  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return '';
+  if (ogImageCache.has(targetUrl)) return ogImageCache.get(targetUrl);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
+
+  try {
+    const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}`, {
+      signal: controller.signal
+    });
+    if (!res.ok) {
+      ogImageCache.set(targetUrl, '');
+      return '';
+    }
+    const json = await res.json();
+    const ogImg = json?.data?.image?.url || '';
+    const valid = isUsableImageUrl(ogImg) ? ogImg.trim() : '';
+    ogImageCache.set(targetUrl, valid);
+    return valid;
+  } catch (_) {
+    ogImageCache.set(targetUrl, '');
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function hydrateMissingOgImages(articles = []) {
+  const targets = articles.filter(a => !a._hasExplicitMedia && a.url);
+  if (!targets.length) return;
+
+  let updatedAny = false;
+  await Promise.all(
+    targets.map(async (article) => {
+      const ogImg = await fetchOpenGraphImage(article.url);
+      if (isUsableImageUrl(ogImg)) {
+        article.image = ogImg;
+        article._hasExplicitMedia = true;
+        updatedAny = true;
+      }
+    })
+  );
+
+  if (updatedAny) {
+    renderArticles();
+  }
+}
 
 // --- Dynamic Header Offset ---
 function syncHeaderOffset() {
@@ -266,17 +518,10 @@ function escapeHtml(str = '') {
 }
 
 function stripHtmlTags(str = '') {
+  const decoded = decodeHtmlEntities(str);
   const temp = document.createElement('div');
-  temp.innerHTML = str;
+  temp.innerHTML = decoded;
   return (temp.textContent || temp.innerText || '').trim();
-}
-
-function isValidImageUrl(url = '') {
-  if (!url || typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!/^https?:\/\//i.test(trimmed)) return false;
-  if (/news\.google\.com|gstatic\.com\/news|gazette|newspaper/i.test(trimmed)) return false;
-  return true;
 }
 
 function showToast(message) {
@@ -290,6 +535,25 @@ function showToast(message) {
 function renderSkeletons(count = 8) {
   display.innerHTML = Array.from({ length: count }, () => '<div class="skeleton-card"></div>').join('');
 }
+
+window.handleCardImageError = function(imgEl, index) {
+  if (!imgEl) return;
+  const sorted = getSortedArticles(currentArticles);
+  const article = sorted[index] || {};
+  const stage = Number(imgEl.dataset.fallbackStage || 0);
+
+  if (stage === 0) {
+    imgEl.dataset.fallbackStage = '1';
+    const catPhoto = createCategoryFallbackImage(article);
+    imgEl.src = catPhoto;
+    imgEl.dataset.full = catPhoto;
+  } else if (stage === 1) {
+    imgEl.dataset.fallbackStage = '2';
+    const svgFallback = createCategorySvgFallback(article);
+    imgEl.src = svgFallback;
+    imgEl.dataset.full = svgFallback;
+  }
+};
 
 // --- Dynamic Monetization & Sponsored Ads Engine ---
 function saveAdsStorage() {
@@ -367,13 +631,17 @@ function createSponsoredCardElement(ad) {
 
   const card = document.createElement('article');
   card.className = 'news-card sponsored-card';
-  const imgSrc = ad.image || 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=60';
+  const imgSrc = isUsableImageUrl(ad.image)
+    ? ad.image
+    : createCategoryFallbackImage({ title: ad.headline, text: ad.desc });
+  const svgBackup = createCategorySvgFallback({ title: ad.headline, text: ad.desc });
 
   card.innerHTML = `
     <div class="card-img-wrap">
       <img
         src="${escapeHtml(imgSrc)}"
-        onerror="this.onerror=null;this.src='${fallbackImg}';"
+        referrerpolicy="no-referrer"
+        onerror="this.onerror=null;this.src='${svgBackup}';"
         alt="${escapeHtml(ad.headline)}"
         loading="lazy"
       >
@@ -408,7 +676,7 @@ function getSortedArticles(articles) {
   } else if (mode === 'oldest') {
     list.sort((a, b) => new Date(a.publish_date || 0) - new Date(b.publish_date || 0));
   } else if (mode === 'shortest') {
-    list.sort((a, b) => getWordCount(a.text || a.summary || '') - getWordCount(b.text || a.summary || ''));
+    list.sort((a, b) => getWordCount(a.text || a.summary || '') - getWordCount(a.text || a.summary || ''));
   } else if (mode === 'longest') {
     list.sort((a, b) => getWordCount(b.text || b.summary || '') - getWordCount(a.text || a.summary || ''));
   }
@@ -471,7 +739,7 @@ function renderArticles() {
     const needsToggle = fullText.length > 175;
     const isBookmarked = savedArticles.some(item => item.url === article.url && item.title === article.title);
     const author = getAuthorLabel(article);
-    const imgSrc = isValidImageUrl(article.image) ? article.image : fallbackImg;
+    const imgSrc = isUsableImageUrl(article.image) ? article.image : createCategoryFallbackImage(article);
     const isSpeaking = activeSpeechId === `card-${index}`;
 
     card.innerHTML = `
@@ -479,7 +747,9 @@ function renderArticles() {
         <img
           src="${escapeHtml(imgSrc)}"
           data-full="${escapeHtml(imgSrc)}"
-          onerror="this.onerror=null;this.src='${fallbackImg}';this.dataset.full='${fallbackImg}';"
+          data-fallback-stage="0"
+          referrerpolicy="no-referrer"
+          onerror="handleCardImageError(this, ${index})"
           class="clickable-image"
           alt="${escapeHtml(article.title || 'News image')}"
           loading="lazy"
@@ -528,39 +798,18 @@ function renderArticles() {
   saveAdsStorage();
 }
 
-// --- Extract Real Article Image (og:image) When RSS Omits It ---
-async function resolveArticleImage(articleUrl, candidateImg) {
-  if (isValidImageUrl(candidateImg)) return candidateImg;
-  if (!articleUrl || !/^https?:\/\//i.test(articleUrl)) return fallbackImg;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
-
-  try {
-    const micolinkUrl = `https://api.microlink.io/?url=${encodeURIComponent(articleUrl)}`;
-    const res = await fetch(micolinkUrl, { signal: controller.signal });
-    if (!res.ok) return fallbackImg;
-    const json = await res.json();
-    const ogImg = json?.data?.image?.url || json?.data?.logo?.url || '';
-    return isValidImageUrl(ogImg) ? ogImg : fallbackImg;
-  } catch (_) {
-    return fallbackImg;
-  } finally {
-    clearTimeout(timer);
-  }
+function normalizeFeedArticle(raw = {}) {
+  const extractedImage = extractArticleImage(raw);
+  const categoryPhoto = createCategoryFallbackImage(raw);
+  const hasExplicitMedia = Boolean(extractedImage) && extractedImage !== categoryPhoto && !extractedImage.startsWith('data:image/svg+xml');
+  return {
+    ...raw,
+    image: extractedImage,
+    _hasExplicitMedia: hasExplicitMedia
+  };
 }
 
-async function enrichArticlesWithImages(articles) {
-  return Promise.all(
-    articles.map(async (art) => {
-      if (isValidImageUrl(art.image)) return art;
-      const realImg = await resolveArticleImage(art.url, art.image);
-      return { ...art, image: realImg };
-    })
-  );
-}
-
-// --- Secondary Live Backup & Pagination Feed ---
+// --- Secondary Live Backup & Pagination Feed (Pulling Images Directly From RSS API Response) ---
 async function fetchSecondaryRSSFeed(query, country, pageIndex = 0) {
   const topics = ['', 'breaking', 'business', 'technology', 'sports', 'world'];
   const extraTerm = pageIndex > 0 ? ` ${topics[pageIndex % topics.length]}` : '';
@@ -574,35 +823,25 @@ async function fetchSecondaryRSSFeed(query, country, pageIndex = 0) {
   const data = await res.json();
   if (!data.items || !data.items.length) throw new Error('No RSS items');
 
-  const rawItems = data.items.slice(0, PAGE_SIZE).map((item) => {
-    const rawCandidate = item.enclosure?.link || item.thumbnail || '';
-    return {
+  return data.items.slice(0, PAGE_SIZE).map((item) => {
+    const enclosureUrl = typeof item.enclosure === 'string'
+      ? item.enclosure
+      : (item.enclosure?.link || item.enclosure?.url || '');
+
+    return normalizeFeedArticle({
+      ...item,
       title: item.title,
       text: stripHtmlTags(item.description || item.content || item.title),
+      content: item.content,
+      description: item.description,
       author: item.author || 'News Wire',
       publish_date: item.pubDate,
-      image: isValidImageUrl(rawCandidate) ? rawCandidate : fallbackImg,
+      image: item.image || item.thumbnail || enclosureUrl || '',
+      thumbnail: item.thumbnail || '',
+      enclosure: item.enclosure,
       url: item.link
-    };
-  });
-
-  // Resolve real article images in the background without blocking initial render
-  enrichArticlesWithImages(rawItems).then((enriched) => {
-    let changed = false;
-    enriched.forEach((updated) => {
-      const target = currentArticles.find(a => a.url === updated.url && a.title === updated.title);
-      if (target && isValidImageUrl(updated.image) && updated.image !== fallbackImg && target.image !== updated.image) {
-        target.image = updated.image;
-        changed = true;
-      }
     });
-    if (changed) {
-      localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
-      renderArticles();
-    }
   });
-
-  return rawItems;
 }
 
 // --- Main Fetch with Infinite Scroll Support ---
@@ -638,7 +877,7 @@ async function fetchNews(query = '', append = false) {
   if (!navigator.onLine && !append) {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('vortexLastFeed') || 'null');
     if (cached && cached.length) {
-      currentArticles = cached;
+      currentArticles = cached.map(normalizeFeedArticle);
       sourceBadge.textContent = 'Offline Cache';
       hasMoreNews = false;
       loadMoreBtn.style.display = 'none';
@@ -668,23 +907,21 @@ async function fetchNews(query = '', append = false) {
       throw new Error('No more primary results');
     }
 
-    const cleanedArticles = rawArticles.map(art => ({
-      ...art,
-      image: isValidImageUrl(art.image) ? art.image : fallbackImg
-    }));
-
+    const normalized = rawArticles.map(normalizeFeedArticle);
     sourceBadge.textContent = 'WorldNews Live';
 
     if (append) {
       const existingTitles = new Set(currentArticles.map(a => a.title));
-      const uniqueNew = cleanedArticles.filter(a => !existingTitles.has(a.title));
+      const uniqueNew = normalized.filter(a => !existingTitles.has(a.title));
       currentArticles = [...currentArticles, ...uniqueNew];
       if (uniqueNew.length === 0) hasMoreNews = false;
+      hydrateMissingOgImages(uniqueNew);
     } else {
-      currentArticles = cleanedArticles;
+      currentArticles = normalized;
       localStorage.setItem(cacheKey, JSON.stringify(currentArticles));
       localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
       if (trimmedQuery) saveRecentSearch(trimmedQuery);
+      hydrateMissingOgImages(currentArticles);
     }
 
     currentOffset += PAGE_SIZE;
@@ -700,11 +937,13 @@ async function fetchNews(query = '', append = false) {
         const uniqueNew = backupArticles.filter(a => !existingTitles.has(a.title));
         currentArticles = [...currentArticles, ...uniqueNew];
         if (uniqueNew.length === 0) hasMoreNews = false;
+        hydrateMissingOgImages(uniqueNew);
       } else {
         currentArticles = backupArticles;
         localStorage.setItem(cacheKey, JSON.stringify(currentArticles));
         localStorage.setItem('vortexLastFeed', JSON.stringify(currentArticles));
         if (trimmedQuery) saveRecentSearch(trimmedQuery);
+        hydrateMissingOgImages(currentArticles);
       }
 
       currentOffset += PAGE_SIZE;
@@ -713,10 +952,10 @@ async function fetchNews(query = '', append = false) {
       if (!append) {
         const cached = JSON.parse(localStorage.getItem(cacheKey) || localStorage.getItem('vortexLastFeed') || 'null');
         if (cached && cached.length) {
-          currentArticles = cached;
+          currentArticles = cached.map(normalizeFeedArticle);
           sourceBadge.textContent = 'Cached Feed';
         } else {
-          currentArticles = demoFallbackArticles;
+          currentArticles = demoFallbackArticles.map(normalizeFeedArticle);
           sourceBadge.textContent = 'Starter Feed';
         }
         renderArticles();
@@ -1136,11 +1375,11 @@ window.openReader = function(index) {
 
   activeReaderArticle = article;
   const fullText = article.text || article.summary || 'No detailed summary available.';
-  const imgSrc = isValidImageUrl(article.image) ? article.image : fallbackImg;
+  const imgSrc = isUsableImageUrl(article.image) ? article.image : createCategoryFallbackImage(article);
   const isSaved = savedArticles.some(item => item.url === article.url && item.title === article.title);
 
   readerImg.src = imgSrc;
-  readerImg.onerror = () => { readerImg.src = fallbackImg; };
+  readerImg.onerror = () => { readerImg.src = createCategorySvgFallback(article); };
   readerMeta.textContent = `${getAuthorLabel(article)} • ${timeAgo(article.publish_date)} • ${estimateReadTime(fullText)}`;
   readerTitle.textContent = article.title || 'Untitled Story';
   readerText.textContent = fullText;
