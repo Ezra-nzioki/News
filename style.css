@@ -941,6 +941,28 @@ body {
   margin: 0 0 18px 0;
 }
 
+.owner-login-box {
+  padding: 10px 0;
+}
+
+.login-error-msg {
+  color: #ff7676;
+  font-size: 0.86rem;
+  font-weight: bold;
+  margin: 0 0 10px 0;
+}
+
+.lock-btn {
+  border-color: #ff8585;
+  color: #ff9e9e;
+}
+
+.lock-btn:hover {
+  background: var(--accent-danger);
+  color: #fff;
+  border-color: var(--accent-danger);
+}
+
 .manager-top-bar {
   display: flex;
   flex-direction: column;

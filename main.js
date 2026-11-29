@@ -1,8 +1,11 @@
 const apiKey = '9feb3d51e2c746dcbe6acb1acaff00b0';
 
-// Owner Contact Details
+// Owner Contact & Ad Manager Auth
 const OWNER_WHATSAPP = '254710865376';
 const OWNER_EMAIL = 'ezranzioki@gmail.com';
+const OWNER_USER = 'ezra';
+const OWNER_PASS = 'ezm2580';
+const OWNER_AUTH_KEY = 'pulseOwnerAuthed';
 
 // DOM Elements
 const topBar = document.getElementById('topBar');
@@ -39,6 +42,15 @@ const bannerAdTitle = document.getElementById('bannerAdTitle');
 const bannerAdDesc = document.getElementById('bannerAdDesc');
 const bannerAdBtn = document.getElementById('bannerAdBtn');
 const nextBannerBtn = document.getElementById('nextBannerBtn');
+
+// Owner Login Gate Elements
+const ownerLoginGate = document.getElementById('ownerLoginGate');
+const ownerManagerWorkspace = document.getElementById('ownerManagerWorkspace');
+const ownerLoginForm = document.getElementById('ownerLoginForm');
+const ownerUsernameInput = document.getElementById('ownerUsernameInput');
+const ownerPasswordInput = document.getElementById('ownerPasswordInput');
+const ownerLoginError = document.getElementById('ownerLoginError');
+const ownerLogoutBtn = document.getElementById('ownerLogoutBtn');
 
 // Reader Modal Elements
 const readerModal = document.getElementById('readerModal');
@@ -288,7 +300,7 @@ function trackAdClick(adId) {
   if (!ad) return;
   ad.clicks = (ad.clicks || 0) + 1;
   saveAdsStorage();
-  renderAdminAdsList();
+  if (isOwnerAuthenticated()) renderAdminAdsList();
 
   if (!ad.url || ad.url === '#advertise') {
     openAdStudio('rateCardTab');
@@ -333,7 +345,6 @@ nextBannerBtn.addEventListener('click', () => {
   renderTopBannerAd(true);
 });
 
-// Auto-rotate banner ads every 12 seconds when multiple banners are active
 setInterval(() => {
   const banners = getActiveBannerAds();
   if (banners.length > 1 && !adStudioModal.classList.contains('open') && !readerModal.classList.contains('open')) {
@@ -432,7 +443,6 @@ function renderArticles(articles) {
   let adPointer = 0;
 
   articles.forEach((article, index) => {
-    // Inject a native sponsored card every 4 stories when active feed ads exist
     if (index > 0 && index % 4 === 0 && feedAds.length > 0) {
       const adToInject = feedAds[adPointer % feedAds.length];
       adPointer++;
@@ -669,19 +679,60 @@ loadMoreBtn.addEventListener('click', () => {
   fetchNews(currentQuery, true);
 });
 
+// --- Owner Ad Manager Auth ---
+function isOwnerAuthenticated() {
+  return sessionStorage.getItem(OWNER_AUTH_KEY) === 'true';
+}
+
+function syncOwnerManagerView() {
+  const authed = isOwnerAuthenticated();
+  if (ownerLoginGate) ownerLoginGate.style.display = authed ? 'none' : 'block';
+  if (ownerManagerWorkspace) ownerManagerWorkspace.style.display = authed ? 'block' : 'none';
+  if (authed) {
+    renderAdminAdsList();
+    syncLiveAdPreview();
+  }
+}
+
+ownerLoginForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const u = ownerUsernameInput.value.trim();
+  const p = ownerPasswordInput.value;
+
+  if (u === OWNER_USER && p === OWNER_PASS) {
+    sessionStorage.setItem(OWNER_AUTH_KEY, 'true');
+    ownerLoginError.style.display = 'none';
+    ownerLoginForm.reset();
+    syncOwnerManagerView();
+    showToast('Welcome back, Ezra! Ad Manager unlocked.');
+  } else {
+    ownerLoginError.style.display = 'block';
+    ownerPasswordInput.value = '';
+    ownerPasswordInput.focus();
+  }
+});
+
+ownerLogoutBtn.addEventListener('click', () => {
+  sessionStorage.removeItem(OWNER_AUTH_KEY);
+  resetAdFormState();
+  syncOwnerManagerView();
+  showToast('Ad Manager locked');
+});
+
 // --- Ad Studio Modal & Dynamic Ad Manager ---
 function openAdStudio(defaultTab = 'rateCardTab') {
   adStudioModal.classList.add('open');
   document.body.style.overflow = 'hidden';
   switchAdTab(defaultTab);
-  renderAdminAdsList();
-  syncLiveAdPreview();
 }
 window.openAdStudio = openAdStudio;
 
 function closeAdStudio() {
   adStudioModal.classList.remove('open');
-  document.body.style.overflow = '';
+  if (ownerLoginError) ownerLoginError.style.display = 'none';
+  if (!readerModal.classList.contains('open') && !drawer.classList.contains('open') && imageModal.style.display !== 'flex') {
+    document.body.style.overflow = '';
+  }
 }
 
 function switchAdTab(tabId) {
@@ -691,6 +742,9 @@ function switchAdTab(tabId) {
   document.querySelectorAll('.ad-tab-panel').forEach(panel => {
     panel.style.display = panel.id === tabId ? 'block' : 'none';
   });
+  if (tabId === 'manageAdsTab') {
+    syncOwnerManagerView();
+  }
 }
 
 document.querySelectorAll('.ad-tab-btn').forEach(btn => {
@@ -774,6 +828,8 @@ cancelEditAdBtn.addEventListener('click', resetAdFormState);
 
 createAdForm.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (!isOwnerAuthenticated()) return;
+
   const editId = editingAdIdInput.value;
   const payload = {
     slot: document.getElementById('newAdSlot').value,
@@ -811,6 +867,7 @@ createAdForm.addEventListener('submit', (e) => {
 });
 
 window.editCustomAd = function(adId) {
+  if (!isOwnerAuthenticated()) return;
   const ad = customAds.find(a => a.id === adId);
   if (!ad) return;
   editingAdIdInput.value = ad.id;
@@ -831,6 +888,7 @@ window.editCustomAd = function(adId) {
 };
 
 window.toggleAdActive = function(adId) {
+  if (!isOwnerAuthenticated()) return;
   const ad = customAds.find(a => a.id === adId);
   if (!ad) return;
   ad.active = ad.active === false ? true : false;
@@ -842,6 +900,7 @@ window.toggleAdActive = function(adId) {
 };
 
 window.deleteCustomAd = function(adId) {
+  if (!isOwnerAuthenticated()) return;
   customAds = customAds.filter(a => a.id !== adId);
   if (editingAdIdInput.value === adId) resetAdFormState();
   saveAdsStorage();
@@ -852,6 +911,7 @@ window.deleteCustomAd = function(adId) {
 };
 
 document.getElementById('exportAdsBtn').addEventListener('click', async () => {
+  if (!isOwnerAuthenticated()) return;
   try {
     await navigator.clipboard.writeText(JSON.stringify(customAds, null, 2));
     showToast('Ad campaigns & stats copied as JSON!');
@@ -861,6 +921,7 @@ document.getElementById('exportAdsBtn').addEventListener('click', async () => {
 });
 
 document.getElementById('resetDefaultAdsBtn').addEventListener('click', () => {
+  if (!isOwnerAuthenticated()) return;
   customAds = JSON.parse(JSON.stringify(defaultAds));
   bannerCycleIndex = 0;
   saveAdsStorage();

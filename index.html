@@ -222,51 +222,71 @@
         </div>
       </div>
 
-      <!-- Tab 2: Owner Ad Manager (Create, Toggle, Edit & Track Live Ads) -->
+      <!-- Tab 2: Owner Ad Manager (Protected by Login) -->
       <div class="reader-body ad-tab-panel" id="manageAdsTab" style="display: none;">
-        <div class="manager-top-bar">
-          <div>
-            <h2 class="studio-title" style="margin-bottom:2px;">Owner Ad Manager</h2>
-            <p class="studio-sub" style="margin-bottom:0;">Create, pause, or track live client ads. Total Revenue Potential: <strong id="estimatedAdValue" style="color:var(--accent-tertiary);">KES 0</strong></p>
-          </div>
-          <div class="manager-io-btns">
-            <button type="button" id="exportAdsBtn" class="reader-tool-btn" title="Copy JSON Backup">📋 Export Ads</button>
-            <button type="button" id="resetDefaultAdsBtn" class="reader-tool-btn" title="Restore Starter Ads">↺ Reset Starters</button>
-          </div>
+        <!-- Owner Login Gate -->
+        <div id="ownerLoginGate" class="owner-login-box">
+          <span class="ad-tag">OWNER ACCESS REQUIRED</span>
+          <h2 class="studio-title" style="margin-top:8px;">Owner Ad Manager Login</h2>
+          <p class="studio-sub" style="margin-bottom:14px;">Sign in to create, edit, pause, or delete live client ads.</p>
+
+          <form id="ownerLoginForm" class="lead-form" style="max-width:440px;">
+            <div class="lead-grid" style="grid-template-columns:1fr;">
+              <input type="text" id="ownerUsernameInput" placeholder="Username" autocomplete="username" required>
+              <input type="password" id="ownerPasswordInput" placeholder="Password" autocomplete="current-password" required>
+            </div>
+            <p id="ownerLoginError" class="login-error-msg" style="display:none;">Invalid username or password.</p>
+            <button type="submit" class="whatsapp-submit-btn">🔐 Unlock Ad Manager</button>
+          </form>
         </div>
 
-        <form id="createAdForm" class="lead-form" style="margin-top:14px;">
-          <h3 id="adFormModeTitle">Publish a New Live Ad</h3>
-          <input type="hidden" id="editingAdId" value="">
-          <div class="lead-grid">
-            <select id="newAdSlot" required>
-              <option value="feed">📰 In-Feed Native Card</option>
-              <option value="banner">🏆 Top Spotlight Banner</option>
-            </select>
-            <input type="text" id="newAdSponsor" placeholder="Sponsor Name (e.g. Sheevy Barbers)" required>
-            <input type="text" id="newAdHeadline" placeholder="Ad Headline (e.g. Fresh Fades in Kasarani)" required>
-            <input type="text" id="newAdDesc" placeholder="Ad Description / Promo Details" required>
-            <input type="url" id="newAdImage" placeholder="Image URL (optional for banner)">
-            <input type="text" id="newAdCtaText" placeholder="Button Text (e.g. Book via WhatsApp)" value="Check Offer ↗" required>
-            <input type="text" id="newAdUrl" placeholder="Destination URL or https://wa.me/254..." required>
-            <input type="text" id="newAdRateLabel" placeholder="Deal/Rate Note (e.g. KES 1,500/wk)" value="Active Campaign">
+        <!-- Protected Owner Workspace (Visible Only After Login) -->
+        <div id="ownerManagerWorkspace" style="display: none;">
+          <div class="manager-top-bar">
+            <div>
+              <h2 class="studio-title" style="margin-bottom:2px;">Owner Ad Manager</h2>
+              <p class="studio-sub" style="margin-bottom:0;">Create, pause, or track live client ads. Total Revenue Potential: <strong id="estimatedAdValue" style="color:var(--accent-tertiary);">KES 0</strong></p>
+            </div>
+            <div class="manager-io-btns">
+              <button type="button" id="exportAdsBtn" class="reader-tool-btn" title="Copy JSON Backup">📋 Export Ads</button>
+              <button type="button" id="resetDefaultAdsBtn" class="reader-tool-btn" title="Restore Starter Ads">↺ Reset Starters</button>
+              <button type="button" id="ownerLogoutBtn" class="reader-tool-btn lock-btn" title="Lock Ad Manager">🔒 Lock</button>
+            </div>
           </div>
 
-          <!-- Live Ad Preview Box -->
-          <div class="ad-live-preview" id="adLivePreview">
-            <span class="ad-tag">LIVE PREVIEW</span>
-            <div id="previewHeadline" style="font-family:'Black Ops One',cursive; color:var(--accent-primary); font-size:1rem;">Your Ad Headline</div>
-            <div id="previewDesc" style="font-family:'Rancho',cursive; font-size:1.35rem; color:#e2e8f0;">Your promotional offer message appears here.</div>
-          </div>
+          <form id="createAdForm" class="lead-form" style="margin-top:14px;">
+            <h3 id="adFormModeTitle">Publish a New Live Ad</h3>
+            <input type="hidden" id="editingAdId" value="">
+            <div class="lead-grid">
+              <select id="newAdSlot" required>
+                <option value="feed">📰 In-Feed Native Card</option>
+                <option value="banner">🏆 Top Spotlight Banner</option>
+              </select>
+              <input type="text" id="newAdSponsor" placeholder="Sponsor Name (e.g. Sheevy Barbers)" required>
+              <input type="text" id="newAdHeadline" placeholder="Ad Headline (e.g. Fresh Fades in Kasarani)" required>
+              <input type="text" id="newAdDesc" placeholder="Ad Description / Promo Details" required>
+              <input type="url" id="newAdImage" placeholder="Image URL (optional for banner)">
+              <input type="text" id="newAdCtaText" placeholder="Button Text (e.g. Book via WhatsApp)" value="Check Offer ↗" required>
+              <input type="text" id="newAdUrl" placeholder="Destination URL or https://wa.me/254..." required>
+              <input type="text" id="newAdRateLabel" placeholder="Deal/Rate Note (e.g. KES 1,500/wk)" value="Active Campaign">
+            </div>
 
-          <div class="lead-actions-row" style="margin-top:12px;">
-            <button type="submit" id="publishAdSubmitBtn" class="whatsapp-submit-btn">+ Publish Live Ad</button>
-            <button type="button" id="cancelEditAdBtn" class="reader-tool-btn" style="display:none;">Cancel Edit</button>
-          </div>
-        </form>
+            <!-- Live Ad Preview Box -->
+            <div class="ad-live-preview" id="adLivePreview">
+              <span class="ad-tag">LIVE PREVIEW</span>
+              <div id="previewHeadline" style="font-family:'Black Ops One',cursive; color:var(--accent-primary); font-size:1rem;">Your Ad Headline</div>
+              <div id="previewDesc" style="font-family:'Rancho',cursive; font-size:1.35rem; color:#e2e8f0;">Your promotional offer message appears here.</div>
+            </div>
 
-        <h3 style="font-family:'Black Ops One',cursive; color:var(--accent-primary); margin:18px 0 10px 0;">Active & Paused Campaigns</h3>
-        <div id="activeAdsList" class="active-ads-list"></div>
+            <div class="lead-actions-row" style="margin-top:12px;">
+              <button type="submit" id="publishAdSubmitBtn" class="whatsapp-submit-btn">+ Publish Live Ad</button>
+              <button type="button" id="cancelEditAdBtn" class="reader-tool-btn" style="display:none;">Cancel Edit</button>
+            </div>
+          </form>
+
+          <h3 style="font-family:'Black Ops One',cursive; color:var(--accent-primary); margin:18px 0 10px 0;">Active & Paused Campaigns</h3>
+          <div id="activeAdsList" class="active-ads-list"></div>
+        </div>
       </div>
     </div>
   </div>
